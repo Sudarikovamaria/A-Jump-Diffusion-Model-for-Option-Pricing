@@ -173,12 +173,14 @@ def main() -> None:
     parser.add_argument("--paths", type=int, default=DEFAULT_CONFIG.n_paths, help="Number of paths per scenario.")
     parser.add_argument("--bootstrap", type=int, default=DEFAULT_CONFIG.n_bootstrap, help="Paired bootstrap draws per scenario.")
     parser.add_argument("--seed", type=int, default=DEFAULT_CONFIG.seed, help="Seed for paths and bootstrap.")
+    parser.add_argument("--cost-penalty", type=float, default=DEFAULT_CONFIG.cost_penalty)
     parser.add_argument("--scenario", help="Run only the scenario with this exact name.")
     parser.add_argument("--output-dir", type=Path, help="New directory for output tables.")
     args = parser.parse_args()
     default_output = Path(__file__).resolve().parent / "results" / "simulation" / datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
     try:
-        config = replace(DEFAULT_CONFIG, n_paths=args.paths, n_bootstrap=args.bootstrap, seed=args.seed)
+        config = replace(DEFAULT_CONFIG, n_paths=args.paths, n_bootstrap=args.bootstrap, seed=args.seed,
+                         cost_penalty=args.cost_penalty)
         output = run_experiment(config, args.output_dir or default_output, scenario_name=args.scenario)
     except (ArithmeticError, ValueError, FileExistsError) as error:
         parser.error(str(error))
