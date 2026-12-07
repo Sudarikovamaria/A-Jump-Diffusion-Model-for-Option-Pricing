@@ -2,13 +2,11 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import timedelta
 from functools import lru_cache
-from math import exp, expm1, pi, sqrt
+from math import ceil, exp, log, pi, sqrt
 
 import numpy as np
-from numpy.polynomial.hermite import hermgauss
 from numpy.typing import NDArray
-from scipy.special import gammaincinv, ndtr, ndtri
-from scipy.stats import poisson, qmc
+from scipy.fft import fft, fftfreq, next_fast_len
 
 from ..hedging_episode import HedgeContext, HedgePositions
 from ..kou import KouParameters
@@ -19,75 +17,76 @@ from ..market import OptionContract, Quote
 class _ReturnGrid:
     ratios: NDArray[np.float64]
     weights: NDArray[np.float64]
-    jump_probability_below: NDArray[np.float64]
-    jump_moment_below: NDArray[np.float64]
-    no_jump_probability: float
-    no_jump_forward_ratio: float
-    diffusion_std: float
+    lower_probability: NDArray[np.float64]
+    lower_moment: NDArray[np.float64]
+    upper_probability: NDArray[np.float64]
+    upper_moment: NDArray[np.float64]
 
-    def put_payoff(self, futures: NDArray[np.float64], strike: float) -> NDArray[np.float64]:
-        cutoff = np.searchsorted(self.ratios, strike / futures)
-        conditional_futures = futures * self.no_jump_forward_ratio
-        d2 = np.log(conditional_futures / strike) / self.diffusion_std - self.diffusion_std / 2
-        d1 = d2 + self.diffusion_std
-        jump_value = strike * self.jump_probability_below[cutoff] - futures * self.jump_moment_below[cutoff]
-        gaussian_value = strike * ndtr(-d2) - conditional_futures * ndtr(-d1)
-        return np.maximum(jump_value + self.no_jump_probability * gaussian_value, 0)
+    def payoff(self, futures: NDArray[np.float64], option: OptionContract) -> NDArray[np.float64]:
+        cutoff = np.searchsorted(self.ratios, option.strike / futures)
+        if option.option_type == "call":
+            value = futures * self.upper_moment[cutoff] - option.strike * self.upper_probability[cutoff]
+        else:
+            value = option.strike * self.lower_probability[cutoff] - futures * self.lower_moment[cutoff]
+        return np.maximum(value, 0)
 
 
-def _jump_sizes(mean: float, rate: float, count_samples: NDArray[np.float64], size_samples: NDArray[np.float64]) -> NDArray[np.float64]:
-    if mean == 0:
-        return np.zeros_like(size_samples)
-    survival = -expm1(-mean) * (1 - count_samples)
-    counts = np.maximum(poisson.isf(np.maximum(survival, np.finfo(float).eps), mean), 1)
-    return gammaincinv(counts, size_samples) / rate
+def _cumulant(parameters: KouParameters, z):
+    intensity, p = parameters.jump_intensity, parameters.up_probability
+    up, down = parameters.eta_up, parameters.eta_down
+    factor = parameters.sigma**2 / 2
+    if intensity and p:
+        factor += intensity * p / ((up - 1) * (up - z))
+    if intensity and p < 1:
+        factor += intensity * (1 - p) / ((down + 1) * (down + z))
+    return z * (z - 1) * factor
 
 
 @lru_cache(maxsize=256)
 def _return_grid(parameters: KouParameters, maturity: float, integration_power: int) -> _ReturnGrid:
-    up_mean = parameters.jump_intensity * maturity * parameters.up_probability
-    down_mean = parameters.jump_intensity * maturity * (1 - parameters.up_probability)
     diffusion_std = parameters.sigma * sqrt(maturity)
-    drift = -(parameters.sigma**2 / 2 + parameters.jump_intensity * parameters.jump_compensator) * maturity
-    nodes, gaussian_weights = hermgauss(32)
-    no_jump_probability = exp(-up_mean - down_mean)
-    ratios = [np.exp(drift + sqrt(2) * diffusion_std * nodes)]
-    weights = [gaussian_weights * no_jump_probability / sqrt(pi)]
-    if up_mean or down_mean:
-        samples = qmc.Sobol(d=5, scramble=True, seed=0).random_base2(integration_power)
-        epsilon = np.finfo(float).eps
-        normal, up_count, up_size, down_count, down_size = np.clip(samples, epsilon, 1 - epsilon).T
-        diffusion = drift + diffusion_std * ndtri(normal)
-        upward = _jump_sizes(up_mean, parameters.eta_up, up_count, up_size)
-        downward = _jump_sizes(down_mean, parameters.eta_down, down_count, down_size)
-        up_probability = -expm1(-up_mean)
-        down_probability = -expm1(-down_mean)
-        for log_returns, probability in (
-            (diffusion + upward, up_probability * exp(-down_mean)),
-            (diffusion - downward, exp(-up_mean) * down_probability),
-            (diffusion + upward - downward, up_probability * down_probability),
-        ):
-            if probability > 0:
-                ratios.append(np.exp(log_returns))
-                weights.append(np.full(log_returns.size, probability / log_returns.size))
-    return_ratios = np.concatenate(ratios)
-    probabilities = np.concatenate(weights)
-    total_probability = probabilities.sum()
-    order = np.argsort(return_ratios)
-    jump_weights = np.where(order >= nodes.size, probabilities[order] / total_probability, 0.0)
-    probabilities = probabilities[order] / total_probability
-    return_ratios = return_ratios[order]
-    mean_ratio = probabilities @ return_ratios
-    return_ratios /= mean_ratio
-    moments = jump_weights * return_ratios
+    intensity = parameters.jump_intensity
+    up, down = parameters.eta_up, parameters.eta_down
+    p = parameters.up_probability
+
+    def cumulant(z):
+        return maturity * _cumulant(parameters, z)
+
+    tail_log = -log(1e-14)
+    trial_tilts = np.geomspace(0.01, 12, 48) / diffusion_std
+    left = np.minimum(trial_tilts, down * 0.9) if intensity and p < 1 else trial_tilts
+    right = np.minimum(trial_tilts, (up - 2) * 0.9) if intensity and p else trial_tilts
+    lower = -min((tail_log + cumulant(-left)) / left)
+    upper = min((tail_log + cumulant(2 + right) - cumulant(2)) / right)
+    spacing = diffusion_std / max(16, 2 ** (integration_power / 2 + 1))
+    size = next_fast_len(max(64, ceil((upper - lower) / spacing)))
+    if size > 1_000_000 or upper > 350 or lower < -700:
+        raise ArithmeticError("The Kou tail range exceeds the supported risk grid.")
+    spacing = (upper - lower) / size
+    x = lower + np.arange(size) * spacing
+    frequency = 2j * pi * fftfreq(size, spacing)
+
+    def tilted_mass(tilt: float) -> NDArray[np.float64]:
+        transform = np.exp(cumulant(tilt + frequency) - cumulant(tilt) - frequency * lower)
+        return fft(transform).real / size
+
+    left_mass = tilted_mass(0)
+    right_mass = tilted_mass(2)
+    positive = x > 0
+    weights = left_mass.copy()
+    weights[positive] = right_mass[positive] * np.exp(cumulant(2) - 2 * x[positive])
+    threshold = 8 * np.finfo(float).eps
+    keep = np.where(positive, right_mass > threshold * max(right_mass), left_mass > threshold * max(left_mass))
+    ratios, weights = np.exp(x[keep]), weights[keep]
+    expected_variance = np.expm1(cumulant(2))
+    if (abs(weights.sum() - 1) > 1e-10 or abs(weights @ ratios - 1) > 1e-10
+            or not np.isclose(weights @ (ratios - 1)**2, expected_variance, rtol=1e-7, atol=1e-14)):
+        raise ArithmeticError("The Kou risk grid did not reproduce the analytic moments.")
+    weights /= weights.sum()
+    moments = weights * ratios
     return _ReturnGrid(
-        ratios=return_ratios,
-        weights=probabilities,
-        jump_probability_below=np.concatenate(([0.0], np.cumsum(jump_weights))),
-        jump_moment_below=np.concatenate(([0.0], np.cumsum(moments))),
-        no_jump_probability=no_jump_probability / total_probability,
-        no_jump_forward_ratio=exp(drift + diffusion_std**2 / 2) / mean_ratio,
-        diffusion_std=diffusion_std,
+        ratios, weights, np.r_[0, np.cumsum(weights)], np.r_[0, np.cumsum(moments)],
+        np.r_[np.cumsum(weights[::-1])[::-1], 0], np.r_[np.cumsum(moments[::-1])[::-1], 0],
     )
 
 
@@ -113,17 +112,6 @@ def _half_spread(quote: Quote, multiplier: float) -> float:
     return multiplier * (quote.ask - quote.bid) / 2
 
 
-def _futures_variance(futures_price: float, step: float, parameters: KouParameters) -> float:
-    variance_rate = parameters.sigma**2
-    if parameters.jump_intensity:
-        upward = 0.0
-        if parameters.up_probability:
-            upward = 2 * parameters.up_probability / ((parameters.eta_up - 1) * (parameters.eta_up - 2))
-        downward = 2 * (1 - parameters.up_probability) / ((parameters.eta_down + 1) * (parameters.eta_down + 2))
-        variance_rate += parameters.jump_intensity * (upward + downward)
-    return futures_price**2 * expm1(step * variance_rate)
-
-
 def _local_hedge_problem(context: HedgeContext, parameters: KouParameters, integration_power: int) -> _LocalHedgeProblem:
     snapshot = context.snapshot
     next_time = context.next_trade_time
@@ -137,30 +125,23 @@ def _local_hedge_problem(context: HedgeContext, parameters: KouParameters, integ
     def center(values: NDArray[np.float64]) -> NDArray[np.float64]:
         return (values - grid.weights @ values) * sqrt_weights
 
-    futures_move = center(next_futures - futures_price)
-    sampled_variance = futures_move @ futures_move
-    variance = _futures_variance(futures_price, step, parameters)
-    if sampled_variance > variance:
-        futures_move *= sqrt(variance / sampled_variance)
-    futures_risk = np.append(futures_move, sqrt(max(variance - sampled_variance, 0.0)))
+    futures_risk = step_discount * center(next_futures - futures_price)
 
     def option_move(option: OptionContract) -> NDArray[np.float64]:
         if option.expiration < next_time:
             raise ValueError(f"The next trading date must be no later than expiry for option {option.contract_id}.")
         maturity = option.time_to_expiry(next_time)
         if maturity == 0:
-            put_payoff = np.maximum(option.strike - next_futures, 0)
+            direction = 1 if option.option_type == "call" else -1
+            payoff = np.maximum(direction * (next_futures - option.strike), 0)
         else:
             remaining = _return_grid(parameters, maturity, integration_power + 2)
-            put_payoff = remaining.put_payoff(next_futures, option.strike)
-        risk = np.append(center(put_payoff), 0.0)
-        if option.option_type == "call":
-            risk += futures_risk
-        discount = step_discount * exp(-snapshot.rate * maturity)
-        return risk * (option.multiplier * discount)
+            payoff = remaining.payoff(next_futures, option)
+        move = center(payoff) * (option.multiplier * step_discount * exp(-snapshot.rate * maturity))
+        return move
 
     multiplier = context.futures_contract.multiplier
-    moves = [futures_risk * (multiplier * step_discount)]
+    moves = [futures_risk * multiplier]
     target = option_move(context.target_option)
     current = [context.positions.futures]
     costs = [_half_spread(snapshot.futures_quote, multiplier)]
