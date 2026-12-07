@@ -15,6 +15,7 @@ class SimulationConfig:
     target_expiry_days: int = 90
     futures_expiry_days: int = 120
     rebalance_every_days: int = 1
+    jump_reference_days: float = 1.0
     initial_futures_price: float = 100.0
     contract_multiplier: float = 50.0
     target_strike_ratio: float = 1.0
@@ -39,6 +40,8 @@ class SimulationConfig:
     def __post_init__(self) -> None:
         if not 0 < self.hedge_days < self.target_expiry_days <= self.futures_expiry_days:
             raise ValueError("The closing date must precede target expiry, with futures expiry no earlier than target expiry.")
+        if self.jump_reference_days <= 0:
+            raise ValueError("The reference interval for jump sizes must be positive.")
         if self.rebalance_every_days < 1:
             raise ValueError("The rebalance interval must be at least one day.")
         if min(self.n_paths, self.n_bootstrap) < 2:
@@ -67,7 +70,7 @@ class SimulationConfig:
 
     def scenarios(self) -> list[Scenario]:
         horizon = self.hedge_days / 365
-        step = min(self.hedge_days, self.rebalance_every_days) / 365
+        step = self.jump_reference_days / 365
         base_jump_rate = 1 / (self.sigma * sqrt(step))
         base = KouParameters(self.sigma, 1 / horizon, self.up_probability, base_jump_rate, base_jump_rate)
         intensities = {label: count / horizon for label, count in self.expected_jumps.items()}
