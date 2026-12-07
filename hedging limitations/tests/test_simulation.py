@@ -1,14 +1,20 @@
+import csv
+import tempfile
 import unittest
 from dataclasses import replace
+from pathlib import Path
 
 import numpy as np
 
 from configs.simulation import DEFAULT_CONFIG
+from hedging.grid_comparison import write_grid_comparisons
 from hedging.hedging_episode import HedgeContext, HedgePositions
 from hedging.market import MarketSnapshot, Quote
-from hedging.metrics import inference_eligible
+from hedging.metrics import compare_strategies, inference_eligible
+from hedging.pnl_accounting import PnLResult
 from hedging.strategies.dynamic_hedging_with_transaction_costs import DynamicHedgingWithTransactionCosts
 from hedging.strategies.quadratic_hedging import _local_hedge_problem, _return_grid, _settlement_risk
+from run_experiment import METRIC_NAMES
 
 
 class SimulationRegressionTests(unittest.TestCase):
@@ -55,3 +61,20 @@ class SimulationRegressionTests(unittest.TestCase):
         self.assertFalse(inference_eligible(100, 1000, 0.95, 0.05, "expected_shortfall"))
         self.assertFalse(inference_eligible(1000, 10, 0.95, 0.05, "mean_pnl"))
         self.assertTrue(inference_eligible(1000, 1000, 0.95, 0.05, "expected_shortfall"))
+
+    def test_paired_spread_contrast_and_equal_regime_weights(self):
+        scenarios = DEFAULT_CONFIG.scenarios()[:2]
+        comparisons = []
+        for drag in (0, 2):
+            rows = [{"a": PnLResult(float(x - drag), 0), "b": PnLResult(0.0, 0)} for x in range(40)]
+            comparisons.append(compare_strategies(rows, n_bootstrap=200, rng=np.random.default_rng(42)))
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            write_grid_comparisons(path, scenarios, comparisons, METRIC_NAMES, n_paths=40, n_bootstrap=200,
+                                   confidence_level=0.95, tail_probability=0.05)
+            with (path / "factor_contrasts.csv").open() as file:
+                mean = next(row for row in csv.DictReader(file) if row["metric"] == "mean_pnl")
+                np.testing.assert_allclose([float(mean[k]) for k in ("change_high_minus_low", "lower", "upper")], -2)
+            with (path / "grid_comparisons.csv").open() as file:
+                mean = next(row for row in csv.DictReader(file) if row["metric"] == "mean_pnl")
+                self.assertEqual(float(mean["mean_difference_a_minus_b"]), 18.5)
