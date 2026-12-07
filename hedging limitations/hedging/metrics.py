@@ -37,6 +37,8 @@ class PairwiseComparison:
 class ComparisonResult:
     metrics: Mapping[str, HedgingMetrics]
     pairwise: Sequence[PairwiseComparison]
+    estimates: NDArray[np.float64]
+    bootstrap: NDArray[np.float64]
 
 
 def _metric_values(pnl: NDArray[np.float64], tail_probability: float) -> NDArray[np.float64]:
@@ -49,7 +51,7 @@ def _metric_values(pnl: NDArray[np.float64], tail_probability: float) -> NDArray
     return np.column_stack((rmse, expected_shortfall, pnl.mean(axis=0)))
 
 
-def _simultaneous_half_widths(
+def simultaneous_half_widths(
     bootstrap: NDArray[np.float64], estimates: NDArray[np.float64], confidence_level: float,
 ) -> NDArray[np.float64]:
     deviations = np.abs(bootstrap - estimates)
@@ -89,7 +91,7 @@ def compare_strategies(
         rows = rng.integers(pnl.shape[0], size=pnl.shape[0])
         sample = _metric_values(pnl[rows], tail_probability)
         bootstrap[sample_index] = sample[left] - sample[right]
-    half_widths = _simultaneous_half_widths(bootstrap, estimates, confidence_level)
+    half_widths = simultaneous_half_widths(bootstrap, estimates, confidence_level)
 
     metrics = {name: HedgingMetrics(*map(float, row)) for name, row in zip(names, values, strict=True)}
     pairwise = []
@@ -99,4 +101,4 @@ def compare_strategies(
             for estimate, width in zip(differences, widths, strict=True)
         ]
         pairwise.append(PairwiseComparison(names[first], names[second], *intervals))
-    return ComparisonResult(metrics, pairwise)
+    return ComparisonResult(metrics, pairwise, estimates, bootstrap)
