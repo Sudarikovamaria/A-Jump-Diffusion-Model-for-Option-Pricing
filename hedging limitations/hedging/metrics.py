@@ -51,6 +51,12 @@ def _metric_values(pnl: NDArray[np.float64], tail_probability: float) -> NDArray
     return np.column_stack((rmse, expected_shortfall, pnl.mean(axis=0)))
 
 
+def inference_eligible(n_paths: int, n_bootstrap: int, confidence_level: float, tail_probability: float, metric: str) -> bool:
+    enough_draws = n_bootstrap * (1 - confidence_level) >= 10 - 1e-10
+    enough_tail = metric != "expected_shortfall" or n_paths * tail_probability >= 20
+    return n_paths >= 30 and enough_draws and enough_tail
+
+
 def simultaneous_half_widths(
     bootstrap: NDArray[np.float64], estimates: NDArray[np.float64], confidence_level: float,
 ) -> NDArray[np.float64]:
