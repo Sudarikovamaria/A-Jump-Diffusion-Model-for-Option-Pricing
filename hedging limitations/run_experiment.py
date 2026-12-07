@@ -1,9 +1,13 @@
+import json
 from argparse import ArgumentParser
 from collections.abc import Iterator
 from csv import DictWriter, writer
 from dataclasses import asdict, replace
 from datetime import UTC, datetime
+from hashlib import sha256
+from importlib.metadata import version
 from pathlib import Path
+from platform import python_version
 from tempfile import TemporaryDirectory
 
 from numpy.random import Generator, SeedSequence, default_rng
@@ -126,6 +130,18 @@ def _write_results(
         directory, selected, comparisons, METRIC_NAMES, n_paths=config.n_paths, n_bootstrap=config.n_bootstrap,
         confidence_level=config.confidence_level, tail_probability=config.tail_probability,
     )
+    root = Path(__file__).resolve().parent
+    sources = [Path(__file__), root / "configs" / "simulation.py", *sorted((root / "hedging").rglob("*.py"))]
+    manifest = {
+        "source_sha256": {str(path.relative_to(root)): sha256(path.read_bytes()).hexdigest() for path in sources if path.stat().st_size},
+        "grid_intervals": "simultaneous across pairs within each metric",
+        "grid_counts": "simultaneous across scenarios and pairs within each metric",
+        "factor_intervals": "simultaneous across level contrasts and pairs within each metric",
+        "factor_averaging": "equal weight for each combination of the other factors",
+        "config": asdict(config), "scenarios": [asdict(scenario) for scenario in selected], "scenario_weights": "equal",
+        "python": python_version(), "packages": {name: version(name) for name in ("numpy", "scipy", "matplotlib")},
+    }
+    (directory / "simulation_config.json").write_text(json.dumps(manifest, indent=2, default=str) + "\n", encoding="utf-8")
 
 
 def run_experiment(config: SimulationConfig, output_dir: Path, *, scenario_name: str | None = None) -> Path:
