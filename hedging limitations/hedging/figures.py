@@ -1,6 +1,7 @@
 from argparse import ArgumentParser
+from collections import Counter
 from collections.abc import Mapping, Sequence
-from csv import DictReader
+from csv import DictReader, writer
 from dataclasses import dataclass, field
 from math import isclose, isfinite
 from pathlib import Path
@@ -200,9 +201,23 @@ def _draw_cell(axis: Axes, x: int, y: int, leader: Leader | None) -> None:
     axis.text(x, y, label, ha="center", va="center", color=INK, fontsize=10)
 
 
+def _win_table(leaders: Mapping[tuple[str, str], Leader], n_scenarios: int, destination: Path) -> None:
+    wins = Counter((metric, name) for (_, metric), leader in leaders.items() for name in leader.strategies)
+    confirmed = Counter(
+        (metric, leader.strategies[0]) for (_, metric), leader in leaders.items() if leader.confirmed
+    )
+    columns = [f"{metric}_{field_name}" for metric in METRICS for field_name in ("leads", "confirmed")]
+    with destination.open("w", newline="", encoding="utf-8") as file:
+        output = writer(file)
+        output.writerow(("strategy", "n_scenarios", *columns))
+        for name in STRATEGIES:
+            counts = [count[metric, name] for metric in METRICS for count in (wins, confirmed)]
+            output.writerow((name, n_scenarios, *counts))
+
+
 def create_figures(
     run_dir: Path, figure_dir: Path, *, baseline_name: str | None = None,
-) -> tuple[Path, Path]:
+) -> tuple[Path, Path, Path]:
     scenarios = _read_scores(run_dir / "scenario_metrics.csv")
     intervals = _read_intervals(run_dir / "pairwise_comparisons.csv")
     leaders = _rank_strategies(scenarios, intervals)
@@ -215,13 +230,15 @@ def create_figures(
     figure_dir.mkdir(parents=True, exist_ok=True)
     baseline_chart = figure_dir / "baseline_strategy_metrics.png"
     maps = figure_dir / "scenario_winners.png"
+    table = run_dir / "strategy_win_counts.csv"
     _baseline_chart(scenarios[baseline_name], baseline_chart)
     _winner_maps(scenarios, leaders, maps)
-    return baseline_chart, maps
+    _win_table(leaders, len(scenarios), table)
+    return baseline_chart, maps, table
 
 
 def main() -> None:
-    parser = ArgumentParser(description="Build hedging charts from a completed simulation run.")
+    parser = ArgumentParser(description="Build hedging charts and the win table from a completed simulation run.")
     parser.add_argument("run_dir", type=Path, help="Directory containing the experiment CSV files.")
     parser.add_argument("--figure-dir", type=Path, help="Destination for the figures.")
     parser.add_argument("--baseline", help="Scenario name to use in the direct comparison.")
