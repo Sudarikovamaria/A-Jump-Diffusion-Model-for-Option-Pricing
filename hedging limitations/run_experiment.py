@@ -10,7 +10,7 @@ from numpy.random import Generator, SeedSequence, default_rng
 
 from configs.simulation import DEFAULT_CONFIG, SimulationConfig
 from hedging.hedging_episode import run_hedging_episode
-from hedging.metrics import compare_strategies
+from hedging.metrics import compare_strategies, inference_eligible
 from hedging.pnl_accounting import PnLResult
 from hedging.scenarios import Scenario
 from hedging.simulation import simulate_episodes
@@ -94,7 +94,7 @@ def _write_results(
         pairs = writer(pairs_file)
         paths = writer(paths_file)
         metrics.writeheader()
-        pairs.writerow(("scenario", "strategy_a", "strategy_b", "metric", "difference_a_minus_b", "lower", "upper"))
+        pairs.writerow(("scenario", "strategy_a", "strategy_b", "metric", "difference_a_minus_b", "lower", "upper", "inference_eligible"))
         paths.writerow(("scenario", "episode_id", *STRATEGY_NAMES))
         for index, (scenario, path_seed, bootstrap_seed) in enumerate(scenarios, start=1):
             print(f"[{index}/{len(scenarios)}] {scenario.name}", flush=True)
@@ -112,9 +112,10 @@ def _write_results(
             for pair in comparison.pairwise:
                 for metric in METRIC_NAMES:
                     interval = getattr(pair, metric)
+                    eligible = inference_eligible(config.n_paths, config.n_bootstrap, config.confidence_level, config.tail_probability, metric)
                     pairs.writerow((
                         scenario.name, pair.strategy_a, pair.strategy_b, metric,
-                        interval.estimate, interval.lower, interval.upper,
+                        interval.estimate, interval.lower if eligible else None, interval.upper if eligible else None, eligible,
                     ))
 
 
