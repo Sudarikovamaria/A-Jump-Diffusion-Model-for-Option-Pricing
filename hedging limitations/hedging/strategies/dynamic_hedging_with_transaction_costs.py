@@ -36,18 +36,29 @@ class DynamicHedgingWithTransactionCosts(QuadraticHedging):
         penalties = self.cost_penalty * problem.unit_costs[active] / (risk_scale * column_norms[active])
         count = penalties.size
 
-        def objective(trades: NDArray[np.float64]) -> tuple[float, NDArray[np.float64]]:
+        def objective(trades: NDArray[np.float64], direct: bool = False) -> tuple[float, NDArray[np.float64]]:
             buys, sells = trades[:count], trades[count:]
             changes = buys - sells
-            risk_gradient = gram @ changes + linear_term
-            loss = changes @ (risk_gradient + linear_term) + penalties @ (buys + sells)
-            gradient = 2 * risk_gradient
+            if direct:
+                residual = initial_residual + normalized_moves @ changes
+                risk = residual @ residual
+                gradient = 2 * (normalized_moves.T @ residual)
+            else:
+                risk_gradient = gram @ changes + linear_term
+                risk = changes @ (risk_gradient + linear_term)
+                gradient = 2 * risk_gradient
+            loss = risk + penalties @ (buys + sells)
             return float(loss), np.concatenate((gradient + penalties, penalties - gradient))
 
+        bounds = [(0.0, None)] * (2 * count)
+        options = {"ftol": 1e-12, "gtol": 1e-8, "maxls": 100}
         result = minimize(
-            objective, np.zeros(2 * count), method="L-BFGS-B", jac=True, bounds=[(0.0, None)] * (2 * count),
-            options={"ftol": 1e-12, "gtol": 1e-8},
+            objective, np.zeros(2 * count), method="L-BFGS-B", jac=True, bounds=bounds, options=options,
         )
+        if not result.success:
+            result = minimize(
+                objective, result.x, args=(True,), method="L-BFGS-B", jac=True, bounds=bounds, options=options,
+            )
         if not result.success:
             raise ArithmeticError(f"The cost-aware hedge optimization failed: {result.message}")
         quantities = problem.current.copy()
