@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 from numpy.random import Generator, SeedSequence, default_rng
 
 from configs.simulation import DEFAULT_CONFIG, SimulationConfig
+from hedging.grid_comparison import write_grid_comparisons
 from hedging.hedging_episode import run_hedging_episode
 from hedging.metrics import compare_strategies, inference_eligible
 from hedging.pnl_accounting import PnLResult
@@ -96,6 +97,7 @@ def _write_results(
         metrics.writeheader()
         pairs.writerow(("scenario", "strategy_a", "strategy_b", "metric", "difference_a_minus_b", "lower", "upper", "inference_eligible"))
         paths.writerow(("scenario", "episode_id", *STRATEGY_NAMES))
+        comparisons = []
         for index, (scenario, path_seed, bootstrap_seed) in enumerate(scenarios, start=1):
             print(f"[{index}/{len(scenarios)}] {scenario.name}", flush=True)
             rows = []
@@ -106,6 +108,7 @@ def _write_results(
                 rows, n_bootstrap=config.n_bootstrap, rng=default_rng(bootstrap_seed),
                 tail_probability=config.tail_probability, confidence_level=config.confidence_level,
             )
+            comparisons.append(comparison)
             conditions = _scenario_columns(config, scenario)
             for name, values in comparison.metrics.items():
                 metrics.writerow({**conditions, "strategy": name, **asdict(values)})
@@ -117,6 +120,12 @@ def _write_results(
                         scenario.name, pair.strategy_a, pair.strategy_b, metric,
                         interval.estimate, interval.lower if eligible else None, interval.upper if eligible else None, eligible,
                     ))
+
+    selected = [scenario for scenario, _, _ in scenarios]
+    write_grid_comparisons(
+        directory, selected, comparisons, METRIC_NAMES, n_paths=config.n_paths, n_bootstrap=config.n_bootstrap,
+        confidence_level=config.confidence_level, tail_probability=config.tail_probability,
+    )
 
 
 def run_experiment(config: SimulationConfig, output_dir: Path, *, scenario_name: str | None = None) -> Path:
