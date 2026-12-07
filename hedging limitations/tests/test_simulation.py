@@ -6,6 +6,7 @@ import numpy as np
 from configs.simulation import DEFAULT_CONFIG
 from hedging.hedging_episode import HedgeContext, HedgePositions
 from hedging.market import MarketSnapshot, Quote
+from hedging.metrics import inference_eligible
 from hedging.strategies.dynamic_hedging_with_transaction_costs import DynamicHedgingWithTransactionCosts
 from hedging.strategies.quadratic_hedging import _local_hedge_problem, _return_grid, _settlement_risk
 
@@ -48,3 +49,9 @@ class SimulationRegressionTests(unittest.TestCase):
         self.assertLess(np.linalg.norm(np.sqrt(grid.weights) * (correction - expected)), 1e-10)
         variance = (discounts - discounts[-1])**2 @ np.diff(np.expm1(parameters.sigma**2 * np.array(times)), prepend=0)
         self.assertAlmostEqual(grid.weights @ correction**2 + residual**2, variance, places=14)
+
+    def test_tail_and_bootstrap_resolution(self):
+        self.assertFalse(inference_eligible(4, 1000, 0.95, 0.05, "rmse"))
+        self.assertFalse(inference_eligible(100, 1000, 0.95, 0.05, "expected_shortfall"))
+        self.assertFalse(inference_eligible(1000, 10, 0.95, 0.05, "mean_pnl"))
+        self.assertTrue(inference_eligible(1000, 1000, 0.95, 0.05, "expected_shortfall"))
