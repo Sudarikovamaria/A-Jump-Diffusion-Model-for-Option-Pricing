@@ -1,11 +1,13 @@
 from argparse import ArgumentParser
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from csv import DictReader
 from dataclasses import dataclass, field
-from math import isfinite
+from math import isclose, isfinite
 from pathlib import Path
 
+from matplotlib.axes import Axes
 from matplotlib.figure import Figure
+from matplotlib.patches import Patch, Rectangle
 
 STRATEGIES = {
     "delta_hedging": ("Delta", "#5D9DC9"),
@@ -15,6 +17,8 @@ STRATEGIES = {
 }
 METRICS = ("rmse", "expected_shortfall", "mean_pnl")
 INK = "#263444"
+TIE_COLOR = "#D5DAE0"
+MISSING_COLOR = "#F2F4F7"
 
 
 @dataclass(frozen=True)
@@ -30,6 +34,13 @@ class ScenarioScores:
     @property
     def conditions(self) -> tuple[float, float, tuple[float, float]]:
         return self.expected_jumps, self.mean_abs_jump, self.spreads
+
+
+@dataclass(frozen=True)
+class Leader:
+    strategies: Sequence[str]
+    gap: float
+    confirmed: bool
 
 
 def _read_scores(path: Path) -> dict[str, ScenarioScores]:
@@ -55,6 +66,39 @@ def _read_scores(path: Path) -> dict[str, ScenarioScores]:
     if not scenarios or any(scenario.values.keys() != STRATEGIES.keys() for scenario in scenarios.values()):
         raise ValueError("Each scenario must contain metrics for all four strategies.")
     return scenarios
+
+
+def _read_intervals(path: Path) -> dict[tuple[str, str, str, str], tuple[float, float] | None]:
+    intervals = {}
+    with path.open(newline="", encoding="utf-8") as file:
+        for row in DictReader(file):
+            scenario, metric = row["scenario"], row["metric"]
+            first, second = row["strategy_a"], row["strategy_b"]
+            eligible = row.get("inference_eligible") == "True"
+            lower, upper = (float(row["lower"]), float(row["upper"])) if eligible else (0.0, 0.0)
+            intervals[scenario, metric, first, second] = (lower, upper) if eligible else None
+            intervals[scenario, metric, second, first] = (-upper, -lower) if eligible else None
+    return intervals
+
+
+def _rank_strategies(
+    scenarios: Mapping[str, ScenarioScores], intervals: Mapping[tuple[str, str, str, str], tuple[float, float] | None],
+) -> dict[tuple[str, str], Leader]:
+    leaders = {}
+    for name, scenario in scenarios.items():
+        for metric in METRICS:
+            sign = 1 if metric == "mean_pnl" else -1
+            scores = {strategy: sign * values[metric] for strategy, values in scenario.values.items()}
+            ranking = sorted(STRATEGIES, key=scores.__getitem__, reverse=True)
+            first, second = ranking[:2]
+            tied = [strategy for strategy in ranking if isclose(scores[strategy], scores[first], rel_tol=1e-12, abs_tol=1e-12)]
+            if len(tied) > 1:
+                leaders[name, metric] = Leader(tied, 0.0, False)
+                continue
+            bounds = [intervals[name, metric, first, other] for other in ranking[1:]]
+            confirmed = all(bound is not None and (bound[0] > 0 if sign > 0 else bound[1] < 0) for bound in bounds)
+            leaders[name, metric] = Leader(tied, scores[first] - scores[second], confirmed)
+    return leaders
 
 
 def _metric_titles(tail_probability: float) -> tuple[str, str, str]:
@@ -91,10 +135,77 @@ def _baseline_chart(scenario: ScenarioScores, destination: Path) -> None:
     figure.savefig(destination, dpi=240)
 
 
+def _winner_maps(
+    scenarios: Mapping[str, ScenarioScores], leaders: Mapping[tuple[str, str], Leader], destination: Path,
+) -> None:
+    expected_jumps = sorted({scenario.expected_jumps for scenario in scenarios.values()})
+    jump_sizes = sorted({scenario.mean_abs_jump for scenario in scenarios.values()})
+    spread_levels = sorted({scenario.spreads for scenario in scenarios.values()})
+    cells = {scenario.conditions: name for name, scenario in scenarios.items()}
+    if len(cells) != len(scenarios):
+        raise ValueError("The winner maps require one scenario per combination of market conditions.")
+    figure = Figure(figsize=(max(7.5, 3.7 * len(spread_levels) + 1), 8.8), layout="constrained")
+    axes = figure.subplots(len(METRICS), len(spread_levels), squeeze=False)
+    sample = next(iter(scenarios.values()))
+    for row, (metric, title) in enumerate(zip(METRICS, _metric_titles(sample.tail_probability), strict=True)):
+        for column, spreads in enumerate(spread_levels):
+            axis = axes[row, column]
+            for y, count in enumerate(expected_jumps):
+                for x, size in enumerate(jump_sizes):
+                    name = cells.get((count, size, spreads))
+                    leader = leaders[name, metric] if name is not None else None
+                    _draw_cell(axis, x, y, leader)
+            axis.set_xlim(-0.5, len(jump_sizes) - 0.5)
+            axis.set_ylim(-0.5, len(expected_jumps) - 0.5)
+            axis.set_xticks(range(len(jump_sizes)), [f"{value:.2%}" for value in jump_sizes])
+            axis.set_yticks(range(len(expected_jumps)), [f"{value:g}" for value in expected_jumps])
+            axis.tick_params(length=0, labelbottom=row == len(METRICS) - 1, labelleft=column == 0)
+            axis.spines[:].set_visible(False)
+            if row == 0:
+                axis.set_title(f"Futures {spreads[0]:g} bps · Options {spreads[1]:g} bps")
+            if column == 0:
+                axis.set_ylabel(f"{title}\nExpected jumps")
+            if row == len(METRICS) - 1:
+                axis.set_xlabel("Mean absolute log jump")
+    handles = [
+        *(Patch(facecolor=color, label=label) for label, color in STRATEGIES.values()),
+        Patch(facecolor=TIE_COLOR, label="Leader unresolved"),
+        Patch(
+            facecolor="white", edgecolor=INK, linewidth=1.6,
+            label=f"Confirmed within scenario ({100 * sample.confidence_level:g}% CI)",
+        ),
+    ]
+    if len(cells) < len(expected_jumps) * len(jump_sizes) * len(spread_levels):
+        handles.append(Patch(facecolor=MISSING_COLOR, label="Scenario not run"))
+    figure.legend(handles=handles, loc="outside lower center", ncols=3, frameon=False, fontsize=9)
+    figure.suptitle(
+        "Leading strategy by market conditions\n"
+        f"Cell values show the lead over second place in currency units · {sample.n_paths:,} paths per scenario",
+    )
+    figure.savefig(destination, dpi=240)
+
+
+def _draw_cell(axis: Axes, x: int, y: int, leader: Leader | None) -> None:
+    color, label, confirmed = MISSING_COLOR, "—", False
+    if leader is not None:
+        if not leader.confirmed:
+            color, label = TIE_COLOR, "?"
+        else:
+            color, label = STRATEGIES[leader.strategies[0]][1], f"{leader.gap:.3g}"
+            confirmed = leader.confirmed
+    axis.add_patch(Rectangle(
+        (x - 0.46, y - 0.46), 0.92, 0.92, facecolor=color,
+        edgecolor=INK if confirmed else "none", linewidth=1.6,
+    ))
+    axis.text(x, y, label, ha="center", va="center", color=INK, fontsize=10)
+
+
 def create_figures(
     run_dir: Path, figure_dir: Path, *, baseline_name: str | None = None,
-) -> tuple[Path]:
+) -> tuple[Path, Path]:
     scenarios = _read_scores(run_dir / "scenario_metrics.csv")
+    intervals = _read_intervals(run_dir / "pairwise_comparisons.csv")
+    leaders = _rank_strategies(scenarios, intervals)
     if baseline_name is None:
         baseline_name = "intensity_medium__size_medium__spread_medium"
         if baseline_name not in scenarios:
@@ -103,8 +214,10 @@ def create_figures(
         raise ValueError(f"Unknown baseline scenario {baseline_name!r}.")
     figure_dir.mkdir(parents=True, exist_ok=True)
     baseline_chart = figure_dir / "baseline_strategy_metrics.png"
+    maps = figure_dir / "scenario_winners.png"
     _baseline_chart(scenarios[baseline_name], baseline_chart)
-    return (baseline_chart,)
+    _winner_maps(scenarios, leaders, maps)
+    return baseline_chart, maps
 
 
 def main() -> None:
