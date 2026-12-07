@@ -21,6 +21,9 @@ class _ReturnGrid:
     lower_moment: NDArray[np.float64]
     upper_probability: NDArray[np.float64]
     upper_moment: NDArray[np.float64]
+    log_start: float
+    spacing: float
+    keep: NDArray[np.bool_]
 
     def payoff(self, futures: NDArray[np.float64], option: OptionContract) -> NDArray[np.float64]:
         cutoff = np.searchsorted(self.ratios, option.strike / futures)
@@ -86,8 +89,30 @@ def _return_grid(parameters: KouParameters, maturity: float, integration_power: 
     moments = weights * ratios
     return _ReturnGrid(
         ratios, weights, np.r_[0, np.cumsum(weights)], np.r_[0, np.cumsum(moments)],
-        np.r_[np.cumsum(weights[::-1])[::-1], 0], np.r_[np.cumsum(moments[::-1])[::-1], 0],
+        np.r_[np.cumsum(weights[::-1])[::-1], 0], np.r_[np.cumsum(moments[::-1])[::-1], 0], lower, spacing, keep,
     )
+
+
+@lru_cache(maxsize=256)
+def _settlement_risk(parameters: KouParameters, times: tuple, rate: float, integration_power: int):
+    maturity = times[-1]
+    grid = _return_grid(parameters, maturity, integration_power)
+    times = np.asarray(times)
+    discounts = np.exp(-rate * times)
+    size = grid.keep.size
+    frequency = 2j * pi * fftfreq(size, grid.spacing)
+    k0 = _cumulant(parameters, frequency)
+    k1 = _cumulant(parameters, 1 + frequency)
+    phase = maturity * k0 - frequency * grid.log_start
+    correction = np.zeros_like(grid.ratios)
+    for time, coefficient in zip(times[:-1], -np.diff(discounts), strict=True):
+        weighted_mass = fft(np.exp(phase + time * (k1 - k0))).real[grid.keep] / size
+        correction += coefficient * (weighted_mass / grid.weights - 1)
+    correction -= grid.weights @ correction
+    variance_increments = np.diff(np.expm1(_cumulant(parameters, 2) * times), prepend=0)
+    variance = (discounts - discounts[-1])**2 @ variance_increments
+    residual = max(0.0, variance - grid.weights @ correction**2)
+    return correction, sqrt(residual)
 
 
 @dataclass(frozen=True)
@@ -126,6 +151,11 @@ def _local_hedge_problem(context: HedgeContext, parameters: KouParameters, integ
         return (values - grid.weights @ values) * sqrt_weights
 
     futures_risk = step_discount * center(next_futures - futures_price)
+    intermediate_settlements = len(context.settlement_times) > 1 and snapshot.rate != 0
+    if intermediate_settlements:
+        times = tuple((time - snapshot.timestamp) / timedelta(days=365) for time in context.settlement_times)
+        correction, residual = _settlement_risk(parameters, times, snapshot.rate, integration_power)
+        futures_risk = np.append(futures_risk + futures_price * sqrt_weights * correction, futures_price * residual)
 
     def option_move(option: OptionContract) -> NDArray[np.float64]:
         if option.expiration < next_time:
@@ -138,7 +168,7 @@ def _local_hedge_problem(context: HedgeContext, parameters: KouParameters, integ
             remaining = _return_grid(parameters, maturity, integration_power + 2)
             payoff = remaining.payoff(next_futures, option)
         move = center(payoff) * (option.multiplier * step_discount * exp(-snapshot.rate * maturity))
-        return move
+        return np.append(move, 0) if intermediate_settlements else move
 
     multiplier = context.futures_contract.multiplier
     moves = [futures_risk * multiplier]
