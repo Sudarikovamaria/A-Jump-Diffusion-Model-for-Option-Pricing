@@ -7,7 +7,7 @@ from configs.simulation import DEFAULT_CONFIG
 from hedging.hedging_episode import HedgeContext, HedgePositions
 from hedging.market import MarketSnapshot, Quote
 from hedging.strategies.dynamic_hedging_with_transaction_costs import DynamicHedgingWithTransactionCosts
-from hedging.strategies.quadratic_hedging import _local_hedge_problem
+from hedging.strategies.quadratic_hedging import _local_hedge_problem, _return_grid, _settlement_risk
 
 
 class SimulationRegressionTests(unittest.TestCase):
@@ -32,3 +32,19 @@ class SimulationRegressionTests(unittest.TestCase):
 
     def test_trading_schedule_does_not_change_market(self):
         self.assertEqual(DEFAULT_CONFIG.scenarios(), replace(DEFAULT_CONFIG, rebalance_every_days=7).scenarios())
+
+    def test_intermediate_futures_settlements_against_gaussian_bridge(self):
+        parameters = replace(DEFAULT_CONFIG.scenarios()[0].parameters, jump_intensity=0)
+        times = tuple(np.arange(1, 8) / 365)
+        maturity, rate = times[-1], 0.15
+        grid = _return_grid(parameters, maturity, 8)
+        correction, residual = _settlement_risk(parameters, times, rate, 8)
+        discounts = np.exp(-rate * np.array(times))
+        expected = np.zeros_like(grid.ratios)
+        for t, coefficient in zip(times[:-1], -np.diff(discounts), strict=True):
+            fraction = t / maturity
+            conditional = grid.ratios**fraction * np.exp(parameters.sigma**2 * t * (1 - fraction) / 2)
+            expected += coefficient * (conditional - 1)
+        self.assertLess(np.linalg.norm(np.sqrt(grid.weights) * (correction - expected)), 1e-10)
+        variance = (discounts - discounts[-1])**2 @ np.diff(np.expm1(parameters.sigma**2 * np.array(times)), prepend=0)
+        self.assertAlmostEqual(grid.weights @ correction**2 + residual**2, variance, places=14)
