@@ -126,9 +126,10 @@ def run_experiment(config: SimulationConfig, output_dir: Path, *, scenario_name:
     market_seed, bootstrap_seed = SeedSequence(config.seed).spawn(2)
     models = dict.fromkeys(scenario.parameters for scenario in grid)
     path_seeds = dict(zip(models, market_seed.spawn(len(models)), strict=True))
+    resample_seeds = dict(zip(models, bootstrap_seed.spawn(len(models)), strict=True))
     scenarios = [
-        (scenario, path_seeds[scenario.parameters], seed)
-        for scenario, seed in zip(grid, bootstrap_seed.spawn(len(grid)), strict=True)
+        (scenario, path_seeds[scenario.parameters], resample_seeds[scenario.parameters])
+        for scenario in grid
         if scenario_name is None or scenario.name == scenario_name
     ]
     if not scenarios:
