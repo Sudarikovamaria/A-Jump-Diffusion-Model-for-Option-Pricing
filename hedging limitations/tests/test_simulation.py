@@ -1,4 +1,5 @@
 import unittest
+from dataclasses import replace
 
 import numpy as np
 
@@ -28,3 +29,6 @@ class SimulationRegressionTests(unittest.TestCase):
             np.testing.assert_allclose(weights, reference, atol=0.001)
             self.assertAlmostEqual(np.linalg.norm(problem.moves @ weights - problem.target), risk, places=4)
             self.assertEqual(DynamicHedgingWithTransactionCosts(parameters, cost_penalty=50)(ctx), problem.positions(weights))
+
+    def test_trading_schedule_does_not_change_market(self):
+        self.assertEqual(DEFAULT_CONFIG.scenarios(), replace(DEFAULT_CONFIG, rebalance_every_days=7).scenarios())
