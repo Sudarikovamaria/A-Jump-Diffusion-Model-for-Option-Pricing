@@ -29,6 +29,7 @@ class HedgeContext:
     cash: float
     next_trade_time: datetime
     closing_time: datetime
+    settlement_times: Sequence[datetime] = ()
 
 
 HedgingStrategy = Callable[[HedgeContext], HedgePositions]
@@ -49,10 +50,13 @@ def run_hedging_episode(
             raise ValueError("Rebalance times must match episode snapshots before closing.")
         trading_times = tuple(timestamp for timestamp in trading_times if timestamp in requested_times)
     next_trade_times = dict(pairwise((*trading_times, episode.closing_time)))
+    settlements = tuple(snapshot.timestamp for snapshot in episode.snapshots)
+    indices = {timestamp: index for index, timestamp in enumerate(settlements)}
     account = PnLAccount(episode, initial_cash)
     for snapshot in trading_snapshots:
         if snapshot.timestamp in next_trade_times:
             active_options = tuple(option for option in episode.hedge_options if option.expiration > snapshot.timestamp)
+            next_trade = next_trade_times[snapshot.timestamp]
             context = HedgeContext(
                 snapshot=snapshot,
                 futures_contract=episode.futures_contract,
@@ -60,7 +64,8 @@ def run_hedging_episode(
                 hedge_options=active_options,
                 positions=HedgePositions(account.futures_position, account.hedge_positions),
                 cash=account.cash,
-                next_trade_time=next_trade_times[snapshot.timestamp],
+                next_trade_time=next_trade,
+                settlement_times=settlements[indices[snapshot.timestamp] + 1:indices[next_trade] + 1],
                 closing_time=episode.closing_time,
             )
             positions = strategy(context)
