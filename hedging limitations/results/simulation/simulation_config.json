@@ -1,8 +1,8 @@
 {
   "source_sha256": {
-    "run_experiment.py": "b5aaef68d2ac97c290d537b90e3e4a429fbcd95a872078150a4ccd7b868d1c2a",
+    "run_experiment.py": "e2927201569a82e9ab180852b0732982a2b9195bd8fc9395d27654804ac6d815",
     "configs/simulation.py": "cd1be661e150dcb99da7e49d4d8a77fd1b2b6b6c678b9434a315da25df305d15",
-    "hedging/figures.py": "02d332c176eddcbc4f22286e240a717e7d4595c242ff6974c1540577047521f3",
+    "hedging/figures.py": "418115873370ae684c84295c8d6a33124fc312dee8fb864125d1a878946a483e",
     "hedging/grid_comparison.py": "00a8b399303019e956c290fb488c0d48c99f5075e3899068ee05e9869553e525",
     "hedging/hedging_episode.py": "b58b8fed16369ea1e8b76f0cd2487abf62a325fd881df2cbfaa97c2fbc8cee9e",
     "hedging/kou.py": "cd9df935af315a61307b1917a9b93bde23fb2b1e4a217ef15e6bb19b249a5951",
@@ -12,14 +12,11 @@
     "hedging/scenarios.py": "4516492dc0852c0556183649aa7f05d6e06f36d62d78c668697ade061c9e3e8d",
     "hedging/simulation.py": "9dce5ff79f6d718143806a720f713e22ce4300a9a5eed4c81d1e321fbd156a26",
     "hedging/strategies/delta_hedging.py": "f5666a6720368aa39c598ca5084b4fbec43c5fbb7532b49179eac8ccd1223533",
-    "hedging/strategies/dynamic_hedging_with_transaction_costs.py": "311caf0d7f7230fe4c5aa41e0e26f95fb5216dad2cf9835c68895a93e642dc3a",
+    "hedging/strategies/dynamic_hedging_with_transaction_costs.py": "ece6bc7b1208a68f19e2b402ad5bf5b185d1608f0300b0dd297d59c8e3bd7885",
     "hedging/strategies/quadratic_hedging.py": "8a22fcb8eb9bdbd5ff4700354d9100aa0ca1af630091bf1a3b593e5e25870cf3",
     "hedging/strategies/static_hedging_with_multiple_options.py": "3c9221188c927ef035b2e8a9866eaeb363eded92eda0733b9e61f9ac71eb9fa6"
   },
   "grid_intervals": "simultaneous across pairs within each metric",
-  "grid_counts": "simultaneous across scenarios and pairs within each metric",
-  "factor_intervals": "simultaneous across level contrasts and pairs within each metric",
-  "factor_averaging": "equal weight for each combination of the other factors",
   "config": {
     "opening_time": "2025-01-06 00:00:00+00:00",
     "hedge_days": 30,
@@ -457,8 +454,10 @@
   },
   "market_path_reuse": {
     "source_run": "saved",
-    "source_path_pnl_sha256": "36e4fb56374ec31a5ac096e57f91fb7c362b0da2d49cc927e282a93bd922dd9b",
-    "replayed_strategy": "quadratic_hedging_with_limits",
+    "source_path_pnl_sha256": "b5521f490fbf140c89d2ac87e5230a6ef990e8997b9ad3e457b34dc58723736b",
+    "replayed_strategies": [
+      "quadratic_hedging_with_limits"
+    ],
     "reused_strategies": [
       "delta_hedging",
       "quadratic_hedging",

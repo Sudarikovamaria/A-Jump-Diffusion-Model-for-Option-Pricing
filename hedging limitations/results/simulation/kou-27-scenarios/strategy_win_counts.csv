@@ -1,5 +1,0 @@
-strategy,n_scenarios,rmse_leads,rmse_confirmed,expected_shortfall_leads,expected_shortfall_confirmed
-delta_hedging,27,0,0,0,0
-quadratic_hedging,27,2,0,1,0
-static_hedging_with_multiple_options,27,0,0,0,0
-dynamic_hedging_with_transaction_costs,27,25,20,26,20
