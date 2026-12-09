@@ -74,16 +74,39 @@ class DynamicHedgingWithTransactionCosts(QuadraticHedging):
         scales = column_norms[active] / risk_scale
         upper = np.concatenate((max_buys[active] * scales, max_sells[active] * scales))
         bounds = [(0.0, bound) for bound in upper]
+        def optimal(trades: NDArray[np.float64]) -> bool:
+            _, gradient = objective(trades, direct=True)
+            projected = np.clip(trades - gradient, 0, upper)
+            return np.max(np.abs(trades - projected)) <= 2e-7
+
         options = {"ftol": 1e-12, "gtol": 1e-8, "maxls": 100}
         result = minimize(
             objective, np.zeros(2 * count), method="L-BFGS-B", jac=True, bounds=bounds, options=options,
         )
-        if not result.success:
-            result = minimize(
-                objective, result.x, args=(True,), method="L-BFGS-B", jac=True, bounds=bounds, options=options,
-            )
-        if not result.success:
-            raise ArithmeticError(f"The cost-aware hedge optimization failed: {result.message}")
+        if with_limits:
+            if not optimal(result.x):
+                result = minimize(
+                    objective, result.x, args=(True,), method="SLSQP", jac=True, bounds=bounds,
+                    options={"ftol": 1e-14, "maxiter": 300},
+                )
+            if not optimal(result.x):
+                result = minimize(
+                    objective, result.x, args=(True,), method="L-BFGS-B", jac=True, bounds=bounds,
+                    options={"ftol": 1e-15, "gtol": 1e-9, "maxls": 100, "maxiter": 1_000},
+                )
+            if not optimal(result.x):
+                _, gradient = objective(result.x, direct=True)
+                linear_minimizer = np.where(gradient >= 0, 0, upper)
+                objective_gap = gradient @ (result.x - linear_minimizer)
+                if not 0 <= objective_gap <= 1e-6:
+                    raise ArithmeticError(f"The bounded hedge failed the optimality check: gap={objective_gap:g}.")
+        else:
+            if not result.success:
+                result = minimize(
+                    objective, result.x, args=(True,), method="L-BFGS-B", jac=True, bounds=bounds, options=options,
+                )
+            if not result.success:
+                raise ArithmeticError(f"The cost-aware hedge optimization failed: {result.message}")
         quantities = problem.current.copy()
         quantities[active] += risk_scale * (result.x[:count] - result.x[count:]) / column_norms[active]
         return problem.positions(quantities)
