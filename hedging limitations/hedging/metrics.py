@@ -14,7 +14,6 @@ from .pnl_accounting import PnLResult
 class HedgingMetrics:
     rmse: float
     expected_shortfall: float
-    mean_pnl: float
 
 
 @dataclass(frozen=True)
@@ -30,7 +29,6 @@ class PairwiseComparison:
     strategy_b: str
     rmse: MetricDifference
     expected_shortfall: MetricDifference
-    mean_pnl: MetricDifference
 
 
 @dataclass(frozen=True)
@@ -48,7 +46,7 @@ def _metric_values(pnl: NDArray[np.float64], tail_probability: float) -> NDArray
     boundary_loss = worst_losses[-1]
     expected_shortfall = boundary_loss + (worst_losses - boundary_loss).sum(axis=0) / tail_mass
     rmse = np.sqrt(np.mean(pnl**2, axis=0))
-    return np.column_stack((rmse, expected_shortfall, pnl.mean(axis=0)))
+    return np.column_stack((rmse, expected_shortfall))
 
 
 def inference_eligible(n_paths: int, n_bootstrap: int, confidence_level: float, tail_probability: float, metric: str) -> bool:

@@ -31,10 +31,11 @@ from hedging.strategies.static_hedging_with_multiple_options import (
 STRATEGY_NAMES = (
     "delta_hedging",
     "quadratic_hedging",
+    "quadratic_hedging_with_limits",
     "static_hedging_with_multiple_options",
     "dynamic_hedging_with_transaction_costs",
 )
-METRIC_NAMES = ("rmse", "expected_shortfall", "mean_pnl")
+METRIC_NAMES = ("rmse", "expected_shortfall")
 SCENARIO_COLUMNS = (
     "scenario", "jump_intensity", "expected_jumps", "mean_abs_log_jump", "futures_spread_bps", "option_spread_bps",
     "n_paths", "n_bootstrap", "seed", "tail_probability", "confidence_level",
@@ -51,6 +52,13 @@ def _paired_results(
     strategies = (
         (DeltaHedging(parameters), rebalance_times),
         (QuadraticHedging(parameters, config.integration_power), rebalance_times),
+        (
+            DynamicHedgingWithTransactionCosts(
+                parameters, config.integration_power, cost_penalty=config.cost_penalty,
+                position_limit=config.quadratic_position_limit, trade_limit=config.quadratic_trade_limit,
+            ),
+            rebalance_times,
+        ),
         (StaticHedgingWithMultipleOptions(parameters), timestamps[:1]),
         (
             DynamicHedgingWithTransactionCosts(parameters, config.integration_power, cost_penalty=config.cost_penalty),
@@ -120,10 +128,8 @@ def _write_results(
                 for metric in METRIC_NAMES:
                     interval = getattr(pair, metric)
                     eligible = inference_eligible(config.n_paths, config.n_bootstrap, config.confidence_level, config.tail_probability, metric)
-                    pairs.writerow((
-                        scenario.name, pair.strategy_a, pair.strategy_b, metric,
-                        interval.estimate, interval.lower if eligible else None, interval.upper if eligible else None, eligible,
-                    ))
+                    pairs.writerow((scenario.name, pair.strategy_a, pair.strategy_b, metric, interval.estimate,
+                                    interval.lower if eligible else None, interval.upper if eligible else None, eligible))
 
     selected = [scenario for scenario, _, _ in scenarios]
     write_grid_comparisons(
@@ -169,11 +175,13 @@ def run_experiment(config: SimulationConfig, output_dir: Path, *, scenario_name:
 
 
 def main() -> None:
-    parser = ArgumentParser(description="Compare four hedging strategies on common Kou simulation paths.")
+    parser = ArgumentParser(description="Compare five hedging strategies on common Kou simulation paths.")
     parser.add_argument("--paths", type=int, default=DEFAULT_CONFIG.n_paths, help="Number of paths per scenario.")
     parser.add_argument("--bootstrap", type=int, default=DEFAULT_CONFIG.n_bootstrap, help="Paired bootstrap draws per scenario.")
-    parser.add_argument("--seed", type=int, default=DEFAULT_CONFIG.seed, help="Seed for paths and bootstrap.")
+    parser.add_argument("--seed", type=int, default=DEFAULT_CONFIG.seed, help="Seed for market paths.")
     parser.add_argument("--cost-penalty", type=float, default=DEFAULT_CONFIG.cost_penalty)
+    parser.add_argument("--quadratic-position-limit", type=float, default=DEFAULT_CONFIG.quadratic_position_limit)
+    parser.add_argument("--quadratic-trade-limit", type=float, default=DEFAULT_CONFIG.quadratic_trade_limit)
     parser.add_argument("--hedge-strike-ratios", nargs="+", type=float, default=DEFAULT_CONFIG.hedge_strike_ratios)
     parser.add_argument("--scenario", help="Run only the scenario with this exact name.")
     parser.add_argument("--output-dir", type=Path, help="New directory for output tables.")
@@ -181,6 +189,7 @@ def main() -> None:
     default_output = Path(__file__).resolve().parent / "results" / "simulation" / datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
     try:
         config = replace(DEFAULT_CONFIG, n_paths=args.paths, n_bootstrap=args.bootstrap, seed=args.seed,
+                         quadratic_position_limit=args.quadratic_position_limit, quadratic_trade_limit=args.quadratic_trade_limit,
                          cost_penalty=args.cost_penalty, hedge_strike_ratios=tuple(args.hedge_strike_ratios))
         output = run_experiment(config, args.output_dir or default_output, scenario_name=args.scenario)
     except (ArithmeticError, ValueError, FileExistsError) as error:

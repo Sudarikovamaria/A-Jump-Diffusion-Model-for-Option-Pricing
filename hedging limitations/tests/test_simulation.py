@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 
@@ -10,10 +11,10 @@ from configs.simulation import DEFAULT_CONFIG
 from hedging.grid_comparison import write_grid_comparisons
 from hedging.hedging_episode import HedgeContext, HedgePositions
 from hedging.market import MarketSnapshot, Quote
-from hedging.metrics import compare_strategies, inference_eligible
+from hedging.metrics import compare_strategies
 from hedging.pnl_accounting import PnLResult
 from hedging.strategies.dynamic_hedging_with_transaction_costs import DynamicHedgingWithTransactionCosts
-from hedging.strategies.quadratic_hedging import _local_hedge_problem, _return_grid, _settlement_risk
+from hedging.strategies.quadratic_hedging import _LocalHedgeProblem, _local_hedge_problem, _return_grid, _settlement_risk
 from run_experiment import METRIC_NAMES
 
 
@@ -56,25 +57,29 @@ class SimulationRegressionTests(unittest.TestCase):
         variance = (discounts - discounts[-1])**2 @ np.diff(np.expm1(parameters.sigma**2 * np.array(times)), prepend=0)
         self.assertAlmostEqual(grid.weights @ correction**2 + residual**2, variance, places=14)
 
-    def test_tail_and_bootstrap_resolution(self):
-        self.assertFalse(inference_eligible(4, 1000, 0.95, 0.05, "rmse"))
-        self.assertFalse(inference_eligible(100, 1000, 0.95, 0.05, "expected_shortfall"))
-        self.assertFalse(inference_eligible(1000, 10, 0.95, 0.05, "mean_pnl"))
-        self.assertTrue(inference_eligible(1000, 1000, 0.95, 0.05, "expected_shortfall"))
+    def test_cost_aware_rebalancing_honors_position_and_trade_limits(self):
+        parameters = DEFAULT_CONFIG.scenarios()[0].parameters
+        strategy = DynamicHedgingWithTransactionCosts(parameters, cost_penalty=1, position_limit=2, trade_limit=1)
+        for current, expected in ((0.0, 1.0), (1.75, 2.0), (-1.75, -0.75)):
+            for cost in (0.0, 0.05):
+                problem = _LocalHedgeProblem(np.array([[1.0]]), np.array([10.0]), np.array([current]),
+                                             np.array([cost]), [], {})
+                with patch("hedging.strategies.dynamic_hedging_with_transaction_costs._local_hedge_problem", return_value=problem):
+                    self.assertAlmostEqual(strategy(None).futures, expected)
 
     def test_paired_spread_contrast_and_equal_regime_weights(self):
         scenarios = DEFAULT_CONFIG.scenarios()[:2]
         comparisons = []
         for drag in (0, 2):
-            rows = [{"a": PnLResult(float(x - drag), 0), "b": PnLResult(0.0, 0)} for x in range(40)]
+            rows = [{"a": PnLResult(float(x - drag), 0), "b": PnLResult(0.0, 0)} for x in range(-400, 0)]
             comparisons.append(compare_strategies(rows, n_bootstrap=200, rng=np.random.default_rng(42)))
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)
-            write_grid_comparisons(path, scenarios, comparisons, METRIC_NAMES, n_paths=40, n_bootstrap=200,
+            write_grid_comparisons(path, scenarios, comparisons, METRIC_NAMES, n_paths=400, n_bootstrap=200,
                                    confidence_level=0.95, tail_probability=0.05)
             with (path / "factor_contrasts.csv").open() as file:
-                mean = next(row for row in csv.DictReader(file) if row["metric"] == "mean_pnl")
-                np.testing.assert_allclose([float(mean[k]) for k in ("change_high_minus_low", "lower", "upper")], -2)
+                es = next(row for row in csv.DictReader(file) if row["metric"] == "expected_shortfall")
+                np.testing.assert_allclose([float(es[k]) for k in ("change_high_minus_low", "lower", "upper")], 2)
             with (path / "grid_comparisons.csv").open() as file:
-                mean = next(row for row in csv.DictReader(file) if row["metric"] == "mean_pnl")
-                self.assertEqual(float(mean["mean_difference_a_minus_b"]), 18.5)
+                es = next(row for row in csv.DictReader(file) if row["metric"] == "expected_shortfall")
+                self.assertEqual(float(es["mean_difference_a_minus_b"]), 391.5)

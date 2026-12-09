@@ -28,8 +28,7 @@ def write_grid_comparisons(
                          "inference_eligible", "a_better", "a_worse", "unresolved", "worst_scenario_for_a", "worst_difference_a_minus_b"))
         for j, (first, second) in enumerate(pairs):
             for k, metric in enumerate(metric_names):
-                sign = 1 if metric == "mean_pnl" else -1
-                advantage = sign * estimates[:, j, k]
+                advantage = -estimates[:, j, k]
                 worst = int(np.argmin(advantage))
                 better = int(np.sum(advantage > scenario_widths[:, j, k])) if eligible[k] else 0
                 worse = int(np.sum(advantage < -scenario_widths[:, j, k])) if eligible[k] else 0

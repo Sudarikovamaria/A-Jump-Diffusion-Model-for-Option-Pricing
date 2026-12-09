@@ -30,6 +30,8 @@ class SimulationConfig:
     spread_multipliers: Mapping[str, float] = field(default_factory=lambda: {"narrow": 0.5, "medium": 1.0, "wide": 2.0})
     initial_cash: float = 0.0
     cost_penalty: float = 50.0
+    quadratic_position_limit: float = 2.0
+    quadratic_trade_limit: float = 1.0
     integration_power: int = 8
     n_paths: int = 1_000
     n_bootstrap: int = 1_000
