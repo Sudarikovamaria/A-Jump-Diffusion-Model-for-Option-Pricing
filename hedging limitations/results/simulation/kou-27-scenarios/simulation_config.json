@@ -1,0 +1,469 @@
+{
+  "source_sha256": {
+    "run_experiment.py": "b5aaef68d2ac97c290d537b90e3e4a429fbcd95a872078150a4ccd7b868d1c2a",
+    "configs/simulation.py": "cd1be661e150dcb99da7e49d4d8a77fd1b2b6b6c678b9434a315da25df305d15",
+    "hedging/figures.py": "02d332c176eddcbc4f22286e240a717e7d4595c242ff6974c1540577047521f3",
+    "hedging/grid_comparison.py": "00a8b399303019e956c290fb488c0d48c99f5075e3899068ee05e9869553e525",
+    "hedging/hedging_episode.py": "b58b8fed16369ea1e8b76f0cd2487abf62a325fd881df2cbfaa97c2fbc8cee9e",
+    "hedging/kou.py": "cd9df935af315a61307b1917a9b93bde23fb2b1e4a217ef15e6bb19b249a5951",
+    "hedging/market.py": "f327390f4cf70ef588a60269659cd4b24496a383d1c0cc7579732ca63cbe60e0",
+    "hedging/metrics.py": "05e1b74fcc61c1832d71215a90b3e953917a3aef1f6d6a514dfd67a0ec35279d",
+    "hedging/pnl_accounting.py": "076323f4c3781031cd8bfceb1aa10a110f7ccb6380d090cd7b2177659ae4361b",
+    "hedging/scenarios.py": "4516492dc0852c0556183649aa7f05d6e06f36d62d78c668697ade061c9e3e8d",
+    "hedging/simulation.py": "9dce5ff79f6d718143806a720f713e22ce4300a9a5eed4c81d1e321fbd156a26",
+    "hedging/strategies/delta_hedging.py": "f5666a6720368aa39c598ca5084b4fbec43c5fbb7532b49179eac8ccd1223533",
+    "hedging/strategies/dynamic_hedging_with_transaction_costs.py": "311caf0d7f7230fe4c5aa41e0e26f95fb5216dad2cf9835c68895a93e642dc3a",
+    "hedging/strategies/quadratic_hedging.py": "8a22fcb8eb9bdbd5ff4700354d9100aa0ca1af630091bf1a3b593e5e25870cf3",
+    "hedging/strategies/static_hedging_with_multiple_options.py": "3c9221188c927ef035b2e8a9866eaeb363eded92eda0733b9e61f9ac71eb9fa6"
+  },
+  "grid_intervals": "simultaneous across pairs within each metric",
+  "grid_counts": "simultaneous across scenarios and pairs within each metric",
+  "factor_intervals": "simultaneous across level contrasts and pairs within each metric",
+  "factor_averaging": "equal weight for each combination of the other factors",
+  "config": {
+    "opening_time": "2025-01-06 00:00:00+00:00",
+    "hedge_days": 30,
+    "target_expiry_days": 90,
+    "futures_expiry_days": 120,
+    "rebalance_every_days": 1,
+    "jump_reference_days": 1.0,
+    "initial_futures_price": 100.0,
+    "contract_multiplier": 50.0,
+    "target_strike_ratio": 1.0,
+    "hedge_strike_ratios": [
+      0.9,
+      0.95,
+      1.0,
+      1.05,
+      1.1
+    ],
+    "rate": 0.03,
+    "sigma": 0.2,
+    "up_probability": 0.4,
+    "base_futures_spread_bps": 1.0,
+    "base_option_spread_bps": 100.0,
+    "expected_jumps": {
+      "rare": 0.25,
+      "medium": 1.0,
+      "frequent": 3.0
+    },
+    "jump_size_multipliers": {
+      "small": 0.5,
+      "medium": 1.0,
+      "large": 3.0
+    },
+    "spread_multipliers": {
+      "narrow": 0.5,
+      "medium": 1.0,
+      "wide": 2.0
+    },
+    "initial_cash": 0.0,
+    "cost_penalty": 50.0,
+    "quadratic_position_limit": 2.0,
+    "quadratic_trade_limit": 1.0,
+    "integration_power": 8,
+    "n_paths": 1000,
+    "n_bootstrap": 1000,
+    "tail_probability": 0.05,
+    "confidence_level": 0.95,
+    "seed": 42
+  },
+  "scenarios": [
+    {
+      "name": "intensity_rare__size_small__spread_narrow",
+      "parameters": {
+        "sigma": 0.2,
+        "jump_intensity": 3.041666666666667,
+        "up_probability": 0.4,
+        "eta_up": 191.049731745428,
+        "eta_down": 191.049731745428
+      },
+      "spreads": {
+        "futures_bps": 0.5,
+        "options_bps": 50.0
+      }
+    },
+    {
+      "name": "intensity_rare__size_small__spread_medium",
+      "parameters": {
+        "sigma": 0.2,
+        "jump_intensity": 3.041666666666667,
+        "up_probability": 0.4,
+        "eta_up": 191.049731745428,
+        "eta_down": 191.049731745428
+      },
+      "spreads": {
+        "futures_bps": 1.0,
+        "options_bps": 100.0
+      }
+    },
+    {
+      "name": "intensity_rare__size_small__spread_wide",
+      "parameters": {
+        "sigma": 0.2,
+        "jump_intensity": 3.041666666666667,
+        "up_probability": 0.4,
+        "eta_up": 191.049731745428,
+        "eta_down": 191.049731745428
+      },
+      "spreads": {
+        "futures_bps": 2.0,
+        "options_bps": 200.0
+      }
+    },
+    {
+      "name": "intensity_rare__size_medium__spread_narrow",
+      "parameters": {
+        "sigma": 0.2,
+        "jump_intensity": 3.041666666666667,
+        "up_probability": 0.4,
+        "eta_up": 95.524865872714,
+        "eta_down": 95.524865872714
+      },
+      "spreads": {
+        "futures_bps": 0.5,
+        "options_bps": 50.0
+      }
+    },
+    {
+      "name": "intensity_rare__size_medium__spread_medium",
+      "parameters": {
+        "sigma": 0.2,
+        "jump_intensity": 3.041666666666667,
+        "up_probability": 0.4,
+        "eta_up": 95.524865872714,
+        "eta_down": 95.524865872714
+      },
+      "spreads": {
+        "futures_bps": 1.0,
+        "options_bps": 100.0
+      }
+    },
+    {
+      "name": "intensity_rare__size_medium__spread_wide",
+      "parameters": {
+        "sigma": 0.2,
+        "jump_intensity": 3.041666666666667,
+        "up_probability": 0.4,
+        "eta_up": 95.524865872714,
+        "eta_down": 95.524865872714
+      },
+      "spreads": {
+        "futures_bps": 2.0,
+        "options_bps": 200.0
+      }
+    },
+    {
+      "name": "intensity_rare__size_large__spread_narrow",
+      "parameters": {
+        "sigma": 0.2,
+        "jump_intensity": 3.041666666666667,
+        "up_probability": 0.4,
+        "eta_up": 31.841621957571334,
+        "eta_down": 31.841621957571334
+      },
+      "spreads": {
+        "futures_bps": 0.5,
+        "options_bps": 50.0
+      }
+    },
+    {
+      "name": "intensity_rare__size_large__spread_medium",
+      "parameters": {
+        "sigma": 0.2,
+        "jump_intensity": 3.041666666666667,
+        "up_probability": 0.4,
+        "eta_up": 31.841621957571334,
+        "eta_down": 31.841621957571334
+      },
+      "spreads": {
+        "futures_bps": 1.0,
+        "options_bps": 100.0
+      }
+    },
+    {
+      "name": "intensity_rare__size_large__spread_wide",
+      "parameters": {
+        "sigma": 0.2,
+        "jump_intensity": 3.041666666666667,
+        "up_probability": 0.4,
+        "eta_up": 31.841621957571334,
+        "eta_down": 31.841621957571334
+      },
+      "spreads": {
+        "futures_bps": 2.0,
+        "options_bps": 200.0
+      }
+    },
+    {
+      "name": "intensity_medium__size_small__spread_narrow",
+      "parameters": {
+        "sigma": 0.2,
+        "jump_intensity": 12.166666666666668,
+        "up_probability": 0.4,
+        "eta_up": 191.049731745428,
+        "eta_down": 191.049731745428
+      },
+      "spreads": {
+        "futures_bps": 0.5,
+        "options_bps": 50.0
+      }
+    },
+    {
+      "name": "intensity_medium__size_small__spread_medium",
+      "parameters": {
+        "sigma": 0.2,
+        "jump_intensity": 12.166666666666668,
+        "up_probability": 0.4,
+        "eta_up": 191.049731745428,
+        "eta_down": 191.049731745428
+      },
+      "spreads": {
+        "futures_bps": 1.0,
+        "options_bps": 100.0
+      }
+    },
+    {
+      "name": "intensity_medium__size_small__spread_wide",
+      "parameters": {
+        "sigma": 0.2,
+        "jump_intensity": 12.166666666666668,
+        "up_probability": 0.4,
+        "eta_up": 191.049731745428,
+        "eta_down": 191.049731745428
+      },
+      "spreads": {
+        "futures_bps": 2.0,
+        "options_bps": 200.0
+      }
+    },
+    {
+      "name": "intensity_medium__size_medium__spread_narrow",
+      "parameters": {
+        "sigma": 0.2,
+        "jump_intensity": 12.166666666666668,
+        "up_probability": 0.4,
+        "eta_up": 95.524865872714,
+        "eta_down": 95.524865872714
+      },
+      "spreads": {
+        "futures_bps": 0.5,
+        "options_bps": 50.0
+      }
+    },
+    {
+      "name": "intensity_medium__size_medium__spread_medium",
+      "parameters": {
+        "sigma": 0.2,
+        "jump_intensity": 12.166666666666668,
+        "up_probability": 0.4,
+        "eta_up": 95.524865872714,
+        "eta_down": 95.524865872714
+      },
+      "spreads": {
+        "futures_bps": 1.0,
+        "options_bps": 100.0
+      }
+    },
+    {
+      "name": "intensity_medium__size_medium__spread_wide",
+      "parameters": {
+        "sigma": 0.2,
+        "jump_intensity": 12.166666666666668,
+        "up_probability": 0.4,
+        "eta_up": 95.524865872714,
+        "eta_down": 95.524865872714
+      },
+      "spreads": {
+        "futures_bps": 2.0,
+        "options_bps": 200.0
+      }
+    },
+    {
+      "name": "intensity_medium__size_large__spread_narrow",
+      "parameters": {
+        "sigma": 0.2,
+        "jump_intensity": 12.166666666666668,
+        "up_probability": 0.4,
+        "eta_up": 31.841621957571334,
+        "eta_down": 31.841621957571334
+      },
+      "spreads": {
+        "futures_bps": 0.5,
+        "options_bps": 50.0
+      }
+    },
+    {
+      "name": "intensity_medium__size_large__spread_medium",
+      "parameters": {
+        "sigma": 0.2,
+        "jump_intensity": 12.166666666666668,
+        "up_probability": 0.4,
+        "eta_up": 31.841621957571334,
+        "eta_down": 31.841621957571334
+      },
+      "spreads": {
+        "futures_bps": 1.0,
+        "options_bps": 100.0
+      }
+    },
+    {
+      "name": "intensity_medium__size_large__spread_wide",
+      "parameters": {
+        "sigma": 0.2,
+        "jump_intensity": 12.166666666666668,
+        "up_probability": 0.4,
+        "eta_up": 31.841621957571334,
+        "eta_down": 31.841621957571334
+      },
+      "spreads": {
+        "futures_bps": 2.0,
+        "options_bps": 200.0
+      }
+    },
+    {
+      "name": "intensity_frequent__size_small__spread_narrow",
+      "parameters": {
+        "sigma": 0.2,
+        "jump_intensity": 36.5,
+        "up_probability": 0.4,
+        "eta_up": 191.049731745428,
+        "eta_down": 191.049731745428
+      },
+      "spreads": {
+        "futures_bps": 0.5,
+        "options_bps": 50.0
+      }
+    },
+    {
+      "name": "intensity_frequent__size_small__spread_medium",
+      "parameters": {
+        "sigma": 0.2,
+        "jump_intensity": 36.5,
+        "up_probability": 0.4,
+        "eta_up": 191.049731745428,
+        "eta_down": 191.049731745428
+      },
+      "spreads": {
+        "futures_bps": 1.0,
+        "options_bps": 100.0
+      }
+    },
+    {
+      "name": "intensity_frequent__size_small__spread_wide",
+      "parameters": {
+        "sigma": 0.2,
+        "jump_intensity": 36.5,
+        "up_probability": 0.4,
+        "eta_up": 191.049731745428,
+        "eta_down": 191.049731745428
+      },
+      "spreads": {
+        "futures_bps": 2.0,
+        "options_bps": 200.0
+      }
+    },
+    {
+      "name": "intensity_frequent__size_medium__spread_narrow",
+      "parameters": {
+        "sigma": 0.2,
+        "jump_intensity": 36.5,
+        "up_probability": 0.4,
+        "eta_up": 95.524865872714,
+        "eta_down": 95.524865872714
+      },
+      "spreads": {
+        "futures_bps": 0.5,
+        "options_bps": 50.0
+      }
+    },
+    {
+      "name": "intensity_frequent__size_medium__spread_medium",
+      "parameters": {
+        "sigma": 0.2,
+        "jump_intensity": 36.5,
+        "up_probability": 0.4,
+        "eta_up": 95.524865872714,
+        "eta_down": 95.524865872714
+      },
+      "spreads": {
+        "futures_bps": 1.0,
+        "options_bps": 100.0
+      }
+    },
+    {
+      "name": "intensity_frequent__size_medium__spread_wide",
+      "parameters": {
+        "sigma": 0.2,
+        "jump_intensity": 36.5,
+        "up_probability": 0.4,
+        "eta_up": 95.524865872714,
+        "eta_down": 95.524865872714
+      },
+      "spreads": {
+        "futures_bps": 2.0,
+        "options_bps": 200.0
+      }
+    },
+    {
+      "name": "intensity_frequent__size_large__spread_narrow",
+      "parameters": {
+        "sigma": 0.2,
+        "jump_intensity": 36.5,
+        "up_probability": 0.4,
+        "eta_up": 31.841621957571334,
+        "eta_down": 31.841621957571334
+      },
+      "spreads": {
+        "futures_bps": 0.5,
+        "options_bps": 50.0
+      }
+    },
+    {
+      "name": "intensity_frequent__size_large__spread_medium",
+      "parameters": {
+        "sigma": 0.2,
+        "jump_intensity": 36.5,
+        "up_probability": 0.4,
+        "eta_up": 31.841621957571334,
+        "eta_down": 31.841621957571334
+      },
+      "spreads": {
+        "futures_bps": 1.0,
+        "options_bps": 100.0
+      }
+    },
+    {
+      "name": "intensity_frequent__size_large__spread_wide",
+      "parameters": {
+        "sigma": 0.2,
+        "jump_intensity": 36.5,
+        "up_probability": 0.4,
+        "eta_up": 31.841621957571334,
+        "eta_down": 31.841621957571334
+      },
+      "spreads": {
+        "futures_bps": 2.0,
+        "options_bps": 200.0
+      }
+    }
+  ],
+  "scenario_weights": "equal",
+  "python": "3.13.9",
+  "packages": {
+    "numpy": "2.3.5",
+    "scipy": "1.16.3",
+    "matplotlib": "3.11.2"
+  },
+  "market_path_reuse": {
+    "source_run": "saved",
+    "source_path_pnl_sha256": "36e4fb56374ec31a5ac096e57f91fb7c362b0da2d49cc927e282a93bd922dd9b",
+    "replayed_strategy": "quadratic_hedging_with_limits",
+    "reused_strategies": [
+      "delta_hedging",
+      "quadratic_hedging",
+      "static_hedging_with_multiple_options",
+      "dynamic_hedging_with_transaction_costs"
+    ]
+  }
+}

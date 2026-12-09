@@ -1,0 +1,181 @@
+factor,low,high,strategy_a,strategy_b,metric,change_high_minus_low,lower,upper,inference_eligible
+jump_intensity,3.041666666666667,12.166666666666668,delta_hedging,quadratic_hedging,rmse,811.0575126291637,-2143.0745691517186,3765.189594410046,True
+jump_intensity,3.041666666666667,12.166666666666668,delta_hedging,quadratic_hedging,expected_shortfall,741.8110803446125,-8654.528862242436,10138.151022931661,True
+jump_intensity,3.041666666666667,12.166666666666668,delta_hedging,quadratic_hedging_with_limits,rmse,7.104341041322007,0.776896302473931,13.431785780170083,True
+jump_intensity,3.041666666666667,12.166666666666668,delta_hedging,quadratic_hedging_with_limits,expected_shortfall,22.48036699160399,6.078269982477966,38.88246400073001,True
+jump_intensity,3.041666666666667,12.166666666666668,delta_hedging,static_hedging_with_multiple_options,rmse,-1.3747733668630708,-7.475723076242314,4.7261763425161725,True
+jump_intensity,3.041666666666667,12.166666666666668,delta_hedging,static_hedging_with_multiple_options,expected_shortfall,0.48865474761143446,-18.9498070858221,19.92711658104497,True
+jump_intensity,3.041666666666667,12.166666666666668,delta_hedging,dynamic_hedging_with_transaction_costs,rmse,6.80578559005788,0.45746079962583863,13.154110380489922,True
+jump_intensity,3.041666666666667,12.166666666666668,delta_hedging,dynamic_hedging_with_transaction_costs,expected_shortfall,21.498141861107655,4.9794064044378175,38.01687731777749,True
+jump_intensity,3.041666666666667,12.166666666666668,quadratic_hedging,quadratic_hedging_with_limits,rmse,-803.9531715878411,-3758.2677502608826,2150.3614070852004,True
+jump_intensity,3.041666666666667,12.166666666666668,quadratic_hedging,quadratic_hedging_with_limits,expected_shortfall,-719.3307133530088,-10116.360675978003,8677.699249271986,True
+jump_intensity,3.041666666666667,12.166666666666668,quadratic_hedging,static_hedging_with_multiple_options,rmse,-812.4322859960257,-3765.92254013243,2141.0579681403788,True
+jump_intensity,3.041666666666667,12.166666666666668,quadratic_hedging,static_hedging_with_multiple_options,expected_shortfall,-741.3224255969999,-10134.468905346053,8651.824054152054,True
+jump_intensity,3.041666666666667,12.166666666666668,quadratic_hedging,dynamic_hedging_with_transaction_costs,rmse,-804.2517270391068,-3758.564848676515,2150.0613945983014,True
+jump_intensity,3.041666666666667,12.166666666666668,quadratic_hedging,dynamic_hedging_with_transaction_costs,expected_shortfall,-720.3129384835065,-10117.31743782346,8676.691560856447,True
+jump_intensity,3.041666666666667,12.166666666666668,quadratic_hedging_with_limits,static_hedging_with_multiple_options,rmse,-8.479114408185076,-11.955700182144795,-5.002528634225357,True
+jump_intensity,3.041666666666667,12.166666666666668,quadratic_hedging_with_limits,static_hedging_with_multiple_options,expected_shortfall,-21.991712243992566,-39.39582342423002,-4.587601063755113,True
+jump_intensity,3.041666666666667,12.166666666666668,quadratic_hedging_with_limits,dynamic_hedging_with_transaction_costs,rmse,-0.29855545126412647,-0.5115812621223135,-0.08552964040593947,True
+jump_intensity,3.041666666666667,12.166666666666668,quadratic_hedging_with_limits,dynamic_hedging_with_transaction_costs,expected_shortfall,-0.9822251304963416,-1.83410346255485,-0.13034679843783326,True
+jump_intensity,3.041666666666667,12.166666666666668,static_hedging_with_multiple_options,dynamic_hedging_with_transaction_costs,rmse,8.180558956920947,4.743815028781684,11.61730288506021,True
+jump_intensity,3.041666666666667,12.166666666666668,static_hedging_with_multiple_options,dynamic_hedging_with_transaction_costs,expected_shortfall,21.009487113496235,3.7101181481256305,38.30885607886684,True
+jump_intensity,3.041666666666667,36.5,delta_hedging,quadratic_hedging,rmse,-2384.5410561840263,-6329.757967315987,1560.675854947935,True
+jump_intensity,3.041666666666667,36.5,delta_hedging,quadratic_hedging,expected_shortfall,-8761.733840234023,-22642.22591987107,5118.758239403025,True
+jump_intensity,3.041666666666667,36.5,delta_hedging,quadratic_hedging_with_limits,rmse,9.434379207448146,7.134525415686983,11.734232999209308,True
+jump_intensity,3.041666666666667,36.5,delta_hedging,quadratic_hedging_with_limits,expected_shortfall,30.802659226327048,19.203448363895177,42.40187008875892,True
+jump_intensity,3.041666666666667,36.5,delta_hedging,static_hedging_with_multiple_options,rmse,-17.569011052812332,-23.137838908817653,-12.000183196807011,True
+jump_intensity,3.041666666666667,36.5,delta_hedging,static_hedging_with_multiple_options,expected_shortfall,-41.42626544761308,-69.34874246967362,-13.50378842555255,True
+jump_intensity,3.041666666666667,36.5,delta_hedging,dynamic_hedging_with_transaction_costs,rmse,8.997926445137422,6.665053351028066,11.330799539246778,True
+jump_intensity,3.041666666666667,36.5,delta_hedging,dynamic_hedging_with_transaction_costs,expected_shortfall,29.556198904271653,17.825410881460343,41.286986927082964,True
+jump_intensity,3.041666666666667,36.5,quadratic_hedging,quadratic_hedging_with_limits,rmse,2393.975435391476,-1551.3298177112779,6339.280688494229,True
+jump_intensity,3.041666666666667,36.5,quadratic_hedging,quadratic_hedging_with_limits,expected_shortfall,8792.536499460357,-5088.095861972099,22673.168860892813,True
+jump_intensity,3.041666666666667,36.5,quadratic_hedging,static_hedging_with_multiple_options,rmse,2366.9720451312132,-1577.3875510289,6311.331641291326,True
+jump_intensity,3.041666666666667,36.5,quadratic_hedging,static_hedging_with_multiple_options,expected_shortfall,8720.307574786413,-5154.597134538275,22595.2122841111,True
+jump_intensity,3.041666666666667,36.5,quadratic_hedging,dynamic_hedging_with_transaction_costs,rmse,2393.538982629161,-1551.7725396589626,6338.850504917285,True
+jump_intensity,3.041666666666667,36.5,quadratic_hedging,dynamic_hedging_with_transaction_costs,expected_shortfall,8791.290039138297,-5089.338946201293,22671.919024477887,True
+jump_intensity,3.041666666666667,36.5,quadratic_hedging_with_limits,static_hedging_with_multiple_options,rmse,-27.00339026026048,-32.127540584641835,-21.87923993587913,True
+jump_intensity,3.041666666666667,36.5,quadratic_hedging_with_limits,static_hedging_with_multiple_options,expected_shortfall,-72.22892467394016,-97.24956397329107,-47.20828537458924,True
+jump_intensity,3.041666666666667,36.5,quadratic_hedging_with_limits,dynamic_hedging_with_transaction_costs,rmse,-0.4364527623107257,-0.6281447640158653,-0.2447607606055862,True
+jump_intensity,3.041666666666667,36.5,quadratic_hedging_with_limits,dynamic_hedging_with_transaction_costs,expected_shortfall,-1.2464603220553947,-2.028251015502553,-0.46466962860823624,True
+jump_intensity,3.041666666666667,36.5,static_hedging_with_multiple_options,dynamic_hedging_with_transaction_costs,rmse,26.566937497949752,21.471707782565645,31.66216721333386,True
+jump_intensity,3.041666666666667,36.5,static_hedging_with_multiple_options,dynamic_hedging_with_transaction_costs,expected_shortfall,70.98246435188472,46.057749841953395,95.90717886181604,True
+jump_intensity,12.166666666666668,36.5,delta_hedging,quadratic_hedging,rmse,-3195.59856881319,-6939.642634933862,548.4454973074812,True
+jump_intensity,12.166666666666668,36.5,delta_hedging,quadratic_hedging,expected_shortfall,-9503.544920578635,-22928.596835938733,3921.5069947814645,True
+jump_intensity,12.166666666666668,36.5,delta_hedging,quadratic_hedging_with_limits,rmse,2.3300381661261387,-4.258738673435461,8.918815005687739,True
+jump_intensity,12.166666666666668,36.5,delta_hedging,quadratic_hedging_with_limits,expected_shortfall,8.322292234723058,-10.398482759026908,27.043067228473024,True
+jump_intensity,12.166666666666668,36.5,delta_hedging,static_hedging_with_multiple_options,rmse,-16.19423768594926,-23.65367369728346,-8.734801674615062,True
+jump_intensity,12.166666666666668,36.5,delta_hedging,static_hedging_with_multiple_options,expected_shortfall,-41.91492019522452,-71.1811306399068,-12.648709750542235,True
+jump_intensity,12.166666666666668,36.5,delta_hedging,dynamic_hedging_with_transaction_costs,rmse,2.1921408550795416,-4.393298988299885,8.77758069845897,True
+jump_intensity,12.166666666666668,36.5,delta_hedging,dynamic_hedging_with_transaction_costs,expected_shortfall,8.058057043163998,-10.65235558042194,26.768469666749937,True
+jump_intensity,12.166666666666668,36.5,quadratic_hedging,quadratic_hedging_with_limits,rmse,3197.928606979317,-546.095792427132,6941.953006385766,True
+jump_intensity,12.166666666666668,36.5,quadratic_hedging,quadratic_hedging_with_limits,expected_shortfall,9511.867212813366,-3913.505185511458,22937.23961113819,True
+jump_intensity,12.166666666666668,36.5,quadratic_hedging,static_hedging_with_multiple_options,rmse,3179.404331127239,-563.7987830997663,6922.607445354244,True
+jump_intensity,12.166666666666668,36.5,quadratic_hedging,static_hedging_with_multiple_options,expected_shortfall,9461.630000383413,-3958.559579894214,22881.81958066104,True
+jump_intensity,12.166666666666668,36.5,quadratic_hedging,dynamic_hedging_with_transaction_costs,rmse,3197.790709668268,-546.2433481483017,6941.824767484837,True
+jump_intensity,12.166666666666668,36.5,quadratic_hedging,dynamic_hedging_with_transaction_costs,expected_shortfall,9511.602977621804,-3913.77142453379,22936.977379777396,True
+jump_intensity,12.166666666666668,36.5,quadratic_hedging_with_limits,static_hedging_with_multiple_options,rmse,-18.524275852075405,-23.969186562027428,-13.079365142123383,True
+jump_intensity,12.166666666666668,36.5,quadratic_hedging_with_limits,static_hedging_with_multiple_options,expected_shortfall,-50.23721242994759,-77.38523495829988,-23.0891899015953,True
+jump_intensity,12.166666666666668,36.5,quadratic_hedging_with_limits,dynamic_hedging_with_transaction_costs,rmse,-0.13789731104659927,-0.26415012131765603,-0.011644500775542521,True
+jump_intensity,12.166666666666668,36.5,quadratic_hedging_with_limits,dynamic_hedging_with_transaction_costs,expected_shortfall,-0.2642351915590532,-0.8785168286176239,0.3500464454995176,True
+jump_intensity,12.166666666666668,36.5,static_hedging_with_multiple_options,dynamic_hedging_with_transaction_costs,rmse,18.386378541028805,12.949391890653624,23.823365191403987,True
+jump_intensity,12.166666666666668,36.5,static_hedging_with_multiple_options,dynamic_hedging_with_transaction_costs,expected_shortfall,49.97297723838848,22.869319482040666,77.0766349947363,True
+mean_abs_log_jump,0.005234239225902137,0.010468478451804274,delta_hedging,quadratic_hedging,rmse,12632.308234084394,8211.543660474992,17053.072807693796,True
+mean_abs_log_jump,0.005234239225902137,0.010468478451804274,delta_hedging,quadratic_hedging,expected_shortfall,40386.539030881635,25200.257321393932,55572.82074036934,True
+mean_abs_log_jump,0.005234239225902137,0.010468478451804274,delta_hedging,quadratic_hedging_with_limits,rmse,0.6158697399592707,-0.0882366624444243,1.319976142362966,True
+mean_abs_log_jump,0.005234239225902137,0.010468478451804274,delta_hedging,quadratic_hedging_with_limits,expected_shortfall,3.3611207575136888,-0.08374007132669048,6.8059815863540685,True
+mean_abs_log_jump,0.005234239225902137,0.010468478451804274,delta_hedging,static_hedging_with_multiple_options,rmse,-2.587027721319675,-5.281563078220074,0.10750763558072451,True
+mean_abs_log_jump,0.005234239225902137,0.010468478451804274,delta_hedging,static_hedging_with_multiple_options,expected_shortfall,-5.763494338363685,-18.766448816609017,7.239460139881647,True
+mean_abs_log_jump,0.005234239225902137,0.010468478451804274,delta_hedging,dynamic_hedging_with_transaction_costs,rmse,0.8362338257151043,0.10110855746591652,1.571359093964292,True
+mean_abs_log_jump,0.005234239225902137,0.010468478451804274,delta_hedging,dynamic_hedging_with_transaction_costs,expected_shortfall,4.202002056135658,0.6891676251961356,7.71483648707518,True
+mean_abs_log_jump,0.005234239225902137,0.010468478451804274,quadratic_hedging,quadratic_hedging_with_limits,rmse,-12631.692364344433,-17052.453563145744,-8210.931165543123,True
+mean_abs_log_jump,0.005234239225902137,0.010468478451804274,quadratic_hedging,quadratic_hedging_with_limits,expected_shortfall,-40383.17791012412,-55569.40830825356,-25196.94751199468,True
+mean_abs_log_jump,0.005234239225902137,0.010468478451804274,quadratic_hedging,static_hedging_with_multiple_options,rmse,-12634.895261805712,-17054.5642112828,-8215.226312328627,True
+mean_abs_log_jump,0.005234239225902137,0.010468478451804274,quadratic_hedging,static_hedging_with_multiple_options,expected_shortfall,-40392.302525219995,-55572.25703905112,-25212.348011388873,True
+mean_abs_log_jump,0.005234239225902137,0.010468478451804274,quadratic_hedging,dynamic_hedging_with_transaction_costs,rmse,-12631.472000258676,-17052.242055969182,-8210.701944548171,True
+mean_abs_log_jump,0.005234239225902137,0.010468478451804274,quadratic_hedging,dynamic_hedging_with_transaction_costs,expected_shortfall,-40382.3370288255,-55568.566391196495,-25196.107666454514,True
+mean_abs_log_jump,0.005234239225902137,0.010468478451804274,quadratic_hedging_with_limits,static_hedging_with_multiple_options,rmse,-3.202897461278944,-5.817607092529702,-0.5881878300281858,True
+mean_abs_log_jump,0.005234239225902137,0.010468478451804274,quadratic_hedging_with_limits,static_hedging_with_multiple_options,expected_shortfall,-9.124615095877374,-21.90843768244619,3.6592074906914434,True
+mean_abs_log_jump,0.005234239225902137,0.010468478451804274,quadratic_hedging_with_limits,dynamic_hedging_with_transaction_costs,rmse,0.2203640857558324,0.06825513490851065,0.3724730366031542,True
+mean_abs_log_jump,0.005234239225902137,0.010468478451804274,quadratic_hedging_with_limits,dynamic_hedging_with_transaction_costs,expected_shortfall,0.8408812986219694,0.1445764288593907,1.537186168384548,True
+mean_abs_log_jump,0.005234239225902137,0.010468478451804274,static_hedging_with_multiple_options,dynamic_hedging_with_transaction_costs,rmse,3.423261547034773,0.808480402631583,6.038042691437964,True
+mean_abs_log_jump,0.005234239225902137,0.010468478451804274,static_hedging_with_multiple_options,dynamic_hedging_with_transaction_costs,expected_shortfall,9.965496394499326,-2.817427755368266,22.748420544366915,True
+mean_abs_log_jump,0.005234239225902137,0.03140543535541282,delta_hedging,quadratic_hedging,rmse,13761.033472967318,9428.278186905853,18093.788759028783,True
+mean_abs_log_jump,0.005234239225902137,0.03140543535541282,delta_hedging,quadratic_hedging,expected_shortfall,42218.17418817937,27122.307776692767,57314.040599665976,True
+mean_abs_log_jump,0.005234239225902137,0.03140543535541282,delta_hedging,quadratic_hedging_with_limits,rmse,20.072345378885313,13.408469281579771,26.736221476190856,True
+mean_abs_log_jump,0.005234239225902137,0.03140543535541282,delta_hedging,quadratic_hedging_with_limits,expected_shortfall,72.60531449171211,53.069845193673984,92.14078378975023,True
+mean_abs_log_jump,0.005234239225902137,0.03140543535541282,delta_hedging,static_hedging_with_multiple_options,rmse,-12.639100028593848,-20.114602554551734,-5.163597502635963,True
+mean_abs_log_jump,0.005234239225902137,0.03140543535541282,delta_hedging,static_hedging_with_multiple_options,expected_shortfall,-19.299124103164857,-49.830113223535506,11.231865017205795,True
+mean_abs_log_jump,0.005234239225902137,0.03140543535541282,delta_hedging,dynamic_hedging_with_transaction_costs,rmse,20.40057646849773,13.731950130468306,27.06920280652715,True
+mean_abs_log_jump,0.005234239225902137,0.03140543535541282,delta_hedging,dynamic_hedging_with_transaction_costs,expected_shortfall,73.7973398937622,54.20192803543067,93.39275175209373,True
+mean_abs_log_jump,0.005234239225902137,0.03140543535541282,quadratic_hedging,quadratic_hedging_with_limits,rmse,-13740.96112758843,-18073.523896339346,-9408.398358837516,True
+mean_abs_log_jump,0.005234239225902137,0.03140543535541282,quadratic_hedging,quadratic_hedging_with_limits,expected_shortfall,-42145.568873687655,-57241.34669412701,-27049.7910532483,True
+mean_abs_log_jump,0.005234239225902137,0.03140543535541282,quadratic_hedging,static_hedging_with_multiple_options,rmse,-13773.67257299591,-18105.08747060736,-9442.257675384462,True
+mean_abs_log_jump,0.005234239225902137,0.03140543535541282,quadratic_hedging,static_hedging_with_multiple_options,expected_shortfall,-42237.473312282535,-57326.93073023897,-27148.015894326098,True
+mean_abs_log_jump,0.005234239225902137,0.03140543535541282,quadratic_hedging,dynamic_hedging_with_transaction_costs,rmse,-13740.632896498819,-18073.199660960134,-9408.066132037504,True
+mean_abs_log_jump,0.005234239225902137,0.03140543535541282,quadratic_hedging,dynamic_hedging_with_transaction_costs,expected_shortfall,-42144.37684828561,-57240.153820580934,-27048.599875990283,True
+mean_abs_log_jump,0.005234239225902137,0.03140543535541282,quadratic_hedging_with_limits,static_hedging_with_multiple_options,rmse,-32.71144540747917,-38.19735246057352,-27.225538354384817,True
+mean_abs_log_jump,0.005234239225902137,0.03140543535541282,quadratic_hedging_with_limits,static_hedging_with_multiple_options,expected_shortfall,-91.90443859487699,-119.00785369139665,-64.80102349835734,True
+mean_abs_log_jump,0.005234239225902137,0.03140543535541282,quadratic_hedging_with_limits,dynamic_hedging_with_transaction_costs,rmse,0.32823108961241354,0.13305746572209529,0.5234047135027318,True
+mean_abs_log_jump,0.005234239225902137,0.03140543535541282,quadratic_hedging_with_limits,dynamic_hedging_with_transaction_costs,expected_shortfall,1.1920254020500878,0.34372304503527207,2.0403277590649034,True
+mean_abs_log_jump,0.005234239225902137,0.03140543535541282,static_hedging_with_multiple_options,dynamic_hedging_with_transaction_costs,rmse,33.03967649709157,27.581431259134185,38.497921735048955,True
+mean_abs_log_jump,0.005234239225902137,0.03140543535541282,static_hedging_with_multiple_options,dynamic_hedging_with_transaction_costs,expected_shortfall,93.09646399692706,66.05674620969342,120.1361817841607,True
+mean_abs_log_jump,0.010468478451804274,0.03140543535541282,delta_hedging,quadratic_hedging,rmse,1128.7252388829247,15.380724972764938,2242.0697527930843,True
+mean_abs_log_jump,0.010468478451804274,0.03140543535541282,delta_hedging,quadratic_hedging,expected_shortfall,1831.6351572977367,316.9972251607405,3346.273089434733,True
+mean_abs_log_jump,0.010468478451804274,0.03140543535541282,delta_hedging,quadratic_hedging_with_limits,rmse,19.45647563892604,12.732578210075914,26.180373067776166,True
+mean_abs_log_jump,0.010468478451804274,0.03140543535541282,delta_hedging,quadratic_hedging_with_limits,expected_shortfall,69.24419373419842,49.34313658020494,89.1452508881919,True
+mean_abs_log_jump,0.010468478451804274,0.03140543535541282,delta_hedging,static_hedging_with_multiple_options,rmse,-10.052072307274173,-17.54635673356179,-2.557787880986555,True
+mean_abs_log_jump,0.010468478451804274,0.03140543535541282,delta_hedging,static_hedging_with_multiple_options,expected_shortfall,-13.535629764801172,-43.96974296849278,16.89848343889044,True
+mean_abs_log_jump,0.010468478451804274,0.03140543535541282,delta_hedging,dynamic_hedging_with_transaction_costs,rmse,19.564342642782623,12.82657995103612,26.302105334529127,True
+mean_abs_log_jump,0.010468478451804274,0.03140543535541282,delta_hedging,dynamic_hedging_with_transaction_costs,expected_shortfall,69.59533783762654,49.61348766894265,89.57718800631044,True
+mean_abs_log_jump,0.010468478451804274,0.03140543535541282,quadratic_hedging,quadratic_hedging_with_limits,rmse,-1109.2687632439984,-2222.304387356533,3.766860868536469,True
+mean_abs_log_jump,0.010468478451804274,0.03140543535541282,quadratic_hedging,quadratic_hedging_with_limits,expected_shortfall,-1762.3909635635382,-3277.028132923234,-247.75379420384274,True
+mean_abs_log_jump,0.010468478451804274,0.03140543535541282,quadratic_hedging,static_hedging_with_multiple_options,rmse,-1138.7773111901988,-2250.8356054164574,-26.71901696394025,True
+mean_abs_log_jump,0.010468478451804274,0.03140543535541282,quadratic_hedging,static_hedging_with_multiple_options,expected_shortfall,-1845.1707870625378,-3353.6190121698965,-336.7225619551791,True
+mean_abs_log_jump,0.010468478451804274,0.03140543535541282,quadratic_hedging,dynamic_hedging_with_transaction_costs,rmse,-1109.160896240142,-2222.193117140212,3.871324659928405,True
+mean_abs_log_jump,0.010468478451804274,0.03140543535541282,quadratic_hedging,dynamic_hedging_with_transaction_costs,expected_shortfall,-1762.0398194601098,-3276.6543684607814,-247.42527045943848,True
+mean_abs_log_jump,0.010468478451804274,0.03140543535541282,quadratic_hedging_with_limits,static_hedging_with_multiple_options,rmse,-29.508547946200224,-34.89899992601886,-24.11809596638159,True
+mean_abs_log_jump,0.010468478451804274,0.03140543535541282,quadratic_hedging_with_limits,static_hedging_with_multiple_options,expected_shortfall,-82.77982349899962,-109.73442270715387,-55.82522429084537,True
+mean_abs_log_jump,0.010468478451804274,0.03140543535541282,quadratic_hedging_with_limits,dynamic_hedging_with_transaction_costs,rmse,0.10786700385658113,-0.08021475782880835,0.2959487655419706,True
+mean_abs_log_jump,0.010468478451804274,0.03140543535541282,quadratic_hedging_with_limits,dynamic_hedging_with_transaction_costs,expected_shortfall,0.3511441034281184,-0.3752590311966376,1.0775472380528743,True
+mean_abs_log_jump,0.010468478451804274,0.03140543535541282,static_hedging_with_multiple_options,dynamic_hedging_with_transaction_costs,rmse,29.616414950056797,24.23855218814066,34.994277711972934,True
+mean_abs_log_jump,0.010468478451804274,0.03140543535541282,static_hedging_with_multiple_options,dynamic_hedging_with_transaction_costs,expected_shortfall,83.13096760242773,56.231524781326165,110.0304104235293,True
+spread_bps_futures_options,"(0.5, 50.0)","(1.0, 100.0)",delta_hedging,quadratic_hedging,rmse,-2133.7593164868067,-2780.079456066807,-1487.4391769068066,True
+spread_bps_futures_options,"(0.5, 50.0)","(1.0, 100.0)",delta_hedging,quadratic_hedging,expected_shortfall,-6305.695101308484,-8469.991678716822,-4141.398523900144,True
+spread_bps_futures_options,"(0.5, 50.0)","(1.0, 100.0)",delta_hedging,quadratic_hedging_with_limits,rmse,-1.560436948898019,-1.8554618678187063,-1.2654120299773317,True
+spread_bps_futures_options,"(0.5, 50.0)","(1.0, 100.0)",delta_hedging,quadratic_hedging_with_limits,expected_shortfall,-3.4520809271458646,-4.397320282107817,-2.506841572183912,True
+spread_bps_futures_options,"(0.5, 50.0)","(1.0, 100.0)",delta_hedging,static_hedging_with_multiple_options,rmse,-0.25753993608571335,-0.31573185848409807,-0.19934801368732863,True
+spread_bps_futures_options,"(0.5, 50.0)","(1.0, 100.0)",delta_hedging,static_hedging_with_multiple_options,expected_shortfall,-1.2145357580286031,-1.323929207963792,-1.1051423080934142,True
+spread_bps_futures_options,"(0.5, 50.0)","(1.0, 100.0)",delta_hedging,dynamic_hedging_with_transaction_costs,rmse,-2.5217055085575684,-2.8697154373922826,-2.173695579722854,True
+spread_bps_futures_options,"(0.5, 50.0)","(1.0, 100.0)",delta_hedging,dynamic_hedging_with_transaction_costs,expected_shortfall,-6.024192451728204,-7.268409137319091,-4.7799757661373174,True
+spread_bps_futures_options,"(0.5, 50.0)","(1.0, 100.0)",quadratic_hedging,quadratic_hedging_with_limits,rmse,2132.1988795379098,1485.8852243405536,2778.512534735266,True
+spread_bps_futures_options,"(0.5, 50.0)","(1.0, 100.0)",quadratic_hedging,quadratic_hedging_with_limits,expected_shortfall,6302.243020381339,4137.929428845242,8466.556611917436,True
+spread_bps_futures_options,"(0.5, 50.0)","(1.0, 100.0)",quadratic_hedging,static_hedging_with_multiple_options,rmse,2133.50177655072,1487.191324598592,2779.812228502848,True
+spread_bps_futures_options,"(0.5, 50.0)","(1.0, 100.0)",quadratic_hedging,static_hedging_with_multiple_options,expected_shortfall,6304.480565550456,4140.2052324167635,8468.755898684149,True
+spread_bps_futures_options,"(0.5, 50.0)","(1.0, 100.0)",quadratic_hedging,dynamic_hedging_with_transaction_costs,rmse,2131.237610978249,1484.9238953141767,2777.5513266423213,True
+spread_bps_futures_options,"(0.5, 50.0)","(1.0, 100.0)",quadratic_hedging,dynamic_hedging_with_transaction_costs,expected_shortfall,6299.670908856757,4135.360266356741,8463.981551356774,True
+spread_bps_futures_options,"(0.5, 50.0)","(1.0, 100.0)",quadratic_hedging_with_limits,static_hedging_with_multiple_options,rmse,1.302897012812302,0.9991224199680955,1.6066716056565087,True
+spread_bps_futures_options,"(0.5, 50.0)","(1.0, 100.0)",quadratic_hedging_with_limits,static_hedging_with_multiple_options,expected_shortfall,2.23754516911724,1.3067502318863835,3.1683401063480967,True
+spread_bps_futures_options,"(0.5, 50.0)","(1.0, 100.0)",quadratic_hedging_with_limits,dynamic_hedging_with_transaction_costs,rmse,-0.9612685596595452,-1.1777752036927076,-0.7447619156263827,True
+spread_bps_futures_options,"(0.5, 50.0)","(1.0, 100.0)",quadratic_hedging_with_limits,dynamic_hedging_with_transaction_costs,expected_shortfall,-2.5721115245823336,-3.4127803938672407,-1.7314426552974262,True
+spread_bps_futures_options,"(0.5, 50.0)","(1.0, 100.0)",static_hedging_with_multiple_options,dynamic_hedging_with_transaction_costs,rmse,-2.2641655724718532,-2.6243023443779823,-1.9040288005657242,True
+spread_bps_futures_options,"(0.5, 50.0)","(1.0, 100.0)",static_hedging_with_multiple_options,dynamic_hedging_with_transaction_costs,expected_shortfall,-4.809656693699594,-6.033557963386546,-3.5857554240126426,True
+spread_bps_futures_options,"(0.5, 50.0)","(2.0, 200.0)",delta_hedging,quadratic_hedging,rmse,-6400.921971123984,-8339.880793152202,-4461.9631490957645,True
+spread_bps_futures_options,"(0.5, 50.0)","(2.0, 200.0)",delta_hedging,quadratic_hedging,expected_shortfall,-18917.20567647854,-25410.096964330995,-12424.314388626088,True
+spread_bps_futures_options,"(0.5, 50.0)","(2.0, 200.0)",delta_hedging,quadratic_hedging_with_limits,rmse,-4.442711722101873,-5.0827332872438555,-3.8026901569598897,True
+spread_bps_futures_options,"(0.5, 50.0)","(2.0, 200.0)",delta_hedging,quadratic_hedging_with_limits,expected_shortfall,-10.770484287033323,-12.759617480299905,-8.781351093766741,True
+spread_bps_futures_options,"(0.5, 50.0)","(2.0, 200.0)",delta_hedging,static_hedging_with_multiple_options,rmse,-0.5145629570552259,-0.6733889664234844,-0.3557369476869674,True
+spread_bps_futures_options,"(0.5, 50.0)","(2.0, 200.0)",delta_hedging,static_hedging_with_multiple_options,expected_shortfall,-3.5131723344240413,-3.8332382711508557,-3.193106397697227,True
+spread_bps_futures_options,"(0.5, 50.0)","(2.0, 200.0)",delta_hedging,dynamic_hedging_with_transaction_costs,rmse,-5.082841791298421,-5.758309320630772,-4.407374261966069,True
+spread_bps_futures_options,"(0.5, 50.0)","(2.0, 200.0)",delta_hedging,dynamic_hedging_with_transaction_costs,expected_shortfall,-12.518017473767266,-14.7370628896881,-10.29897205784643,True
+spread_bps_futures_options,"(0.5, 50.0)","(2.0, 200.0)",quadratic_hedging,quadratic_hedging_with_limits,rmse,6396.479259401882,4457.54628514053,8335.412233663234,True
+spread_bps_futures_options,"(0.5, 50.0)","(2.0, 200.0)",quadratic_hedging,quadratic_hedging_with_limits,expected_shortfall,18906.435192191515,12413.550813258353,25399.319571124677,True
+spread_bps_futures_options,"(0.5, 50.0)","(2.0, 200.0)",quadratic_hedging,static_hedging_with_multiple_options,rmse,6400.407408166928,4461.474928993395,8339.33988734046,True
+spread_bps_futures_options,"(0.5, 50.0)","(2.0, 200.0)",quadratic_hedging,static_hedging_with_multiple_options,expected_shortfall,18913.69250414412,12420.856234600828,25406.528773687416,True
+spread_bps_futures_options,"(0.5, 50.0)","(2.0, 200.0)",quadratic_hedging,dynamic_hedging_with_transaction_costs,rmse,6395.839129332684,4456.902879678786,8334.775378986582,True
+spread_bps_futures_options,"(0.5, 50.0)","(2.0, 200.0)",quadratic_hedging,dynamic_hedging_with_transaction_costs,expected_shortfall,18904.68765900478,12411.804813750423,25397.570504259136,True
+spread_bps_futures_options,"(0.5, 50.0)","(2.0, 200.0)",quadratic_hedging_with_limits,static_hedging_with_multiple_options,rmse,3.928148765046636,3.261061922876665,4.595235607216607,True
+spread_bps_futures_options,"(0.5, 50.0)","(2.0, 200.0)",quadratic_hedging_with_limits,static_hedging_with_multiple_options,expected_shortfall,7.257311952609285,5.326684432810917,9.187939472407653,True
+spread_bps_futures_options,"(0.5, 50.0)","(2.0, 200.0)",quadratic_hedging_with_limits,dynamic_hedging_with_transaction_costs,rmse,-0.6401300691965475,-0.837274774917291,-0.442985363475804,True
+spread_bps_futures_options,"(0.5, 50.0)","(2.0, 200.0)",quadratic_hedging_with_limits,dynamic_hedging_with_transaction_costs,expected_shortfall,-1.7475331867339376,-2.544014726101437,-0.9510516473664382,True
+spread_bps_futures_options,"(0.5, 50.0)","(2.0, 200.0)",static_hedging_with_multiple_options,dynamic_hedging_with_transaction_costs,rmse,-4.568278834243195,-5.269059477751336,-3.867498190735054,True
+spread_bps_futures_options,"(0.5, 50.0)","(2.0, 200.0)",static_hedging_with_multiple_options,dynamic_hedging_with_transaction_costs,expected_shortfall,-9.004845139343217,-11.155428095972841,-6.854262182713594,True
+spread_bps_futures_options,"(1.0, 100.0)","(2.0, 200.0)",delta_hedging,quadratic_hedging,rmse,-4267.162654637177,-5559.801337210463,-2974.5239720638915,True
+spread_bps_futures_options,"(1.0, 100.0)","(2.0, 200.0)",delta_hedging,quadratic_hedging,expected_shortfall,-12611.510575170058,-16940.105290630578,-8282.915859709537,True
+spread_bps_futures_options,"(1.0, 100.0)","(2.0, 200.0)",delta_hedging,quadratic_hedging_with_limits,rmse,-2.8822747732038536,-3.3025653006788818,-2.4619842457288255,True
+spread_bps_futures_options,"(1.0, 100.0)","(2.0, 200.0)",delta_hedging,quadratic_hedging_with_limits,expected_shortfall,-7.3184033598874585,-8.653934106082875,-5.9828726136920425,True
+spread_bps_futures_options,"(1.0, 100.0)","(2.0, 200.0)",delta_hedging,static_hedging_with_multiple_options,rmse,-0.2570230209695126,-0.3582192444469274,-0.15582679749209777,True
+spread_bps_futures_options,"(1.0, 100.0)","(2.0, 200.0)",delta_hedging,static_hedging_with_multiple_options,expected_shortfall,-2.298636576395438,-2.5148632534458932,-2.082409899344983,True
+spread_bps_futures_options,"(1.0, 100.0)","(2.0, 200.0)",delta_hedging,dynamic_hedging_with_transaction_costs,rmse,-2.5611362827408524,-2.9674496343480774,-2.1548229311336273,True
+spread_bps_futures_options,"(1.0, 100.0)","(2.0, 200.0)",delta_hedging,dynamic_hedging_with_transaction_costs,expected_shortfall,-6.493825022039061,-7.739810710421069,-5.247839333657054,True
+spread_bps_futures_options,"(1.0, 100.0)","(2.0, 200.0)",quadratic_hedging,quadratic_hedging_with_limits,rmse,4264.280379863972,2971.661030548904,5556.899729179039,True
+spread_bps_futures_options,"(1.0, 100.0)","(2.0, 200.0)",quadratic_hedging,quadratic_hedging_with_limits,expected_shortfall,12604.192171810177,8275.621273541801,16932.763070078552,True
+spread_bps_futures_options,"(1.0, 100.0)","(2.0, 200.0)",quadratic_hedging,static_hedging_with_multiple_options,rmse,4266.905631616208,2974.28360433982,5559.527658892595,True
+spread_bps_futures_options,"(1.0, 100.0)","(2.0, 200.0)",quadratic_hedging,static_hedging_with_multiple_options,expected_shortfall,12609.211938593664,8280.65099746282,16937.772879724507,True
+spread_bps_futures_options,"(1.0, 100.0)","(2.0, 200.0)",quadratic_hedging,dynamic_hedging_with_transaction_costs,rmse,4264.601518354435,2971.978943242294,5557.224093466576,True
+spread_bps_futures_options,"(1.0, 100.0)","(2.0, 200.0)",quadratic_hedging,dynamic_hedging_with_transaction_costs,expected_shortfall,12605.016750148023,8276.444387382691,16933.589112913352,True
+spread_bps_futures_options,"(1.0, 100.0)","(2.0, 200.0)",quadratic_hedging_with_limits,static_hedging_with_multiple_options,rmse,2.625251752234334,2.189564576384944,3.060938928083724,True
+spread_bps_futures_options,"(1.0, 100.0)","(2.0, 200.0)",quadratic_hedging_with_limits,static_hedging_with_multiple_options,expected_shortfall,5.019766783492045,3.722267363717365,6.317266203266725,True
+spread_bps_futures_options,"(1.0, 100.0)","(2.0, 200.0)",quadratic_hedging_with_limits,dynamic_hedging_with_transaction_costs,rmse,0.3211384904629978,0.20057333450885317,0.44170364641714244,True
+spread_bps_futures_options,"(1.0, 100.0)","(2.0, 200.0)",quadratic_hedging_with_limits,dynamic_hedging_with_transaction_costs,expected_shortfall,0.8245783378483962,0.336193232707552,1.3129634429892403,True
+spread_bps_futures_options,"(1.0, 100.0)","(2.0, 200.0)",static_hedging_with_multiple_options,dynamic_hedging_with_transaction_costs,rmse,-2.3041132617713416,-2.72161729219156,-1.886609231351123,True
+spread_bps_futures_options,"(1.0, 100.0)","(2.0, 200.0)",static_hedging_with_multiple_options,dynamic_hedging_with_transaction_costs,expected_shortfall,-4.195188445643623,-5.402006662565079,-2.988370228722167,True
