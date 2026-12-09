@@ -9,6 +9,8 @@ from numpy.typing import NDArray
 
 from .pnl_accounting import PnLResult
 
+METRIC_NAMES = ("rmse", "expected_shortfall")
+
 
 @dataclass(frozen=True)
 class HedgingMetrics:
@@ -17,26 +19,12 @@ class HedgingMetrics:
 
 
 @dataclass(frozen=True)
-class MetricDifference:
-    estimate: float
-    lower: float
-    upper: float
-
-
-@dataclass(frozen=True)
-class PairwiseComparison:
-    strategy_a: str
-    strategy_b: str
-    rmse: MetricDifference
-    expected_shortfall: MetricDifference
-
-
-@dataclass(frozen=True)
 class ComparisonResult:
     metrics: Mapping[str, HedgingMetrics]
-    pairwise: Sequence[PairwiseComparison]
+    strategy_pairs: tuple[tuple[str, str], ...]
     estimates: NDArray[np.float64]
     bootstrap: NDArray[np.float64]
+    half_widths: NDArray[np.float64]
 
 
 def _metric_values(pnl: NDArray[np.float64], tail_probability: float) -> NDArray[np.float64]:
@@ -80,8 +68,8 @@ def compare_strategies(
     if not (0 < tail_probability <= 1 and 0 < confidence_level < 1):
         raise ValueError("Provide valid tail and confidence probabilities.")
     names = tuple(paired_results[0])
-    first_keys = paired_results[0].keys()
-    if len(names) < 2 or any(row.keys() != first_keys for row in paired_results):
+    strategy_names = set(names)
+    if len(names) < 2 or any(row.keys() != strategy_names for row in paired_results):
         raise ValueError("Every episode must contain results for the same two or more strategies.")
     pnl = np.array([[row[name].net_pnl for name in names] for row in paired_results], dtype=float)
     if not np.all(np.isfinite(pnl)):
@@ -98,11 +86,4 @@ def compare_strategies(
     half_widths = simultaneous_half_widths(bootstrap, estimates, confidence_level)
 
     metrics = {name: HedgingMetrics(*map(float, row)) for name, row in zip(names, values, strict=True)}
-    pairwise = []
-    for first, second, differences, widths in zip(left, right, estimates, half_widths, strict=True):
-        intervals = [
-            MetricDifference(float(estimate), float(estimate - width), float(estimate + width))
-            for estimate, width in zip(differences, widths, strict=True)
-        ]
-        pairwise.append(PairwiseComparison(names[first], names[second], *intervals))
-    return ComparisonResult(metrics, pairwise, estimates, bootstrap)
+    return ComparisonResult(metrics, tuple(combinations(names, 2)), estimates, bootstrap, half_widths)

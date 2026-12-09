@@ -3,7 +3,6 @@ from argparse import ArgumentParser
 from collections.abc import Iterator
 from csv import DictWriter, writer
 from dataclasses import asdict, replace
-from datetime import UTC, datetime
 from hashlib import sha256
 from importlib.metadata import version
 from pathlib import Path
@@ -15,7 +14,7 @@ from numpy.random import Generator, SeedSequence, default_rng
 from configs.simulation import DEFAULT_CONFIG, SimulationConfig
 from hedging.grid_comparison import write_grid_comparisons
 from hedging.hedging_episode import run_hedging_episode
-from hedging.metrics import compare_strategies, inference_eligible
+from hedging.metrics import METRIC_NAMES, compare_strategies, inference_eligible
 from hedging.pnl_accounting import PnLResult
 from hedging.scenarios import Scenario
 from hedging.simulation import simulate_episodes
@@ -35,7 +34,6 @@ STRATEGY_NAMES = (
     "static_hedging_with_multiple_options",
     "dynamic_hedging_with_transaction_costs",
 )
-METRIC_NAMES = ("rmse", "expected_shortfall")
 SCENARIO_COLUMNS = (
     "scenario", "jump_intensity", "expected_jumps", "mean_abs_log_jump", "futures_spread_bps", "option_spread_bps",
     "n_paths", "n_bootstrap", "seed", "tail_probability", "confidence_level",
@@ -110,6 +108,10 @@ def _write_results(
         pairs.writerow(("scenario", "strategy_a", "strategy_b", "metric", "difference_a_minus_b", "lower", "upper", "inference_eligible"))
         paths.writerow(("scenario", "episode_id", *STRATEGY_NAMES))
         comparisons = []
+        eligibility = [
+            inference_eligible(config.n_paths, config.n_bootstrap, config.confidence_level, config.tail_probability, metric)
+            for metric in METRIC_NAMES
+        ]
         for index, (scenario, path_seed, bootstrap_seed) in enumerate(scenarios, start=1):
             print(f"[{index}/{len(scenarios)}] {scenario.name}", flush=True)
             rows = []
@@ -124,16 +126,16 @@ def _write_results(
             conditions = _scenario_columns(config, scenario)
             for name, values in comparison.metrics.items():
                 metrics.writerow({**conditions, "strategy": name, **asdict(values)})
-            for pair in comparison.pairwise:
-                for metric in METRIC_NAMES:
-                    interval = getattr(pair, metric)
-                    eligible = inference_eligible(config.n_paths, config.n_bootstrap, config.confidence_level, config.tail_probability, metric)
-                    pairs.writerow((scenario.name, pair.strategy_a, pair.strategy_b, metric, interval.estimate,
-                                    interval.lower if eligible else None, interval.upper if eligible else None, eligible))
+            for (first, second), estimates, widths in zip(
+                comparison.strategy_pairs, comparison.estimates, comparison.half_widths, strict=True,
+            ):
+                for metric, estimate, width, eligible in zip(METRIC_NAMES, estimates, widths, eligibility, strict=True):
+                    pairs.writerow((scenario.name, first, second, metric, estimate, estimate - width if eligible else None,
+                                    estimate + width if eligible else None, eligible))
 
     selected = [scenario for scenario, _, _ in scenarios]
     write_grid_comparisons(
-        directory, selected, comparisons, METRIC_NAMES, n_paths=config.n_paths, n_bootstrap=config.n_bootstrap,
+        directory, comparisons, n_paths=config.n_paths, n_bootstrap=config.n_bootstrap,
         confidence_level=config.confidence_level, tail_probability=config.tail_probability,
     )
     root = Path(__file__).resolve().parent
@@ -141,9 +143,6 @@ def _write_results(
     manifest = {
         "source_sha256": {str(path.relative_to(root)): sha256(path.read_bytes()).hexdigest() for path in sources if path.stat().st_size},
         "grid_intervals": "simultaneous across pairs within each metric",
-        "grid_counts": "simultaneous across scenarios and pairs within each metric",
-        "factor_intervals": "simultaneous across level contrasts and pairs within each metric",
-        "factor_averaging": "equal weight for each combination of the other factors",
         "config": asdict(config), "scenarios": [asdict(scenario) for scenario in selected], "scenario_weights": "equal",
         "python": python_version(), "packages": {name: version(name) for name in ("numpy", "scipy", "matplotlib")},
     }
@@ -152,8 +151,8 @@ def _write_results(
 
 def run_experiment(config: SimulationConfig, output_dir: Path, *, scenario_name: str | None = None) -> Path:
     output_dir = output_dir.expanduser().resolve()
-    if output_dir.exists():
-        raise FileExistsError(f"Choose a new results directory: {output_dir}")
+    if output_dir.exists() and (not output_dir.is_dir() or any(output_dir.iterdir())):
+        raise FileExistsError(f"Use --output-dir to choose an empty or new results directory. Existing output: {output_dir}")
     grid = config.scenarios()
     market_seed, bootstrap_seed = SeedSequence(config.seed).spawn(2)
     models = dict.fromkeys(scenario.parameters for scenario in grid)
@@ -184,9 +183,9 @@ def main() -> None:
     parser.add_argument("--quadratic-trade-limit", type=float, default=DEFAULT_CONFIG.quadratic_trade_limit)
     parser.add_argument("--hedge-strike-ratios", nargs="+", type=float, default=DEFAULT_CONFIG.hedge_strike_ratios)
     parser.add_argument("--scenario", help="Run only the scenario with this exact name.")
-    parser.add_argument("--output-dir", type=Path, help="New directory for output tables.")
+    parser.add_argument("--output-dir", type=Path, help="Empty or new directory for the output tables (default: results/simulation).")
     args = parser.parse_args()
-    default_output = Path(__file__).resolve().parent / "results" / "simulation" / datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
+    default_output = Path(__file__).resolve().parent / "results" / "simulation"
     try:
         config = replace(DEFAULT_CONFIG, n_paths=args.paths, n_bootstrap=args.bootstrap, seed=args.seed,
                          quadratic_position_limit=args.quadratic_position_limit, quadratic_trade_limit=args.quadratic_trade_limit,
