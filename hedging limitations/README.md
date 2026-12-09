@@ -16,7 +16,7 @@ On each path, sell one at-the-money European call on the simulated futures contr
 
 The experiment crosses three jump frequencies, three jump sizes, and three spread levels for 27 scenarios. Jump frequency is measured by the expected number of jumps over the 30-day hedge (0.25, 1, or 3). The mean absolute log jump is approximately 0.52%, 1.05%, or 3.14%. The full bid–ask spreads for futures and options are 0.5/50, 1/100, or 2/200 basis points, respectively.
 
-Each scenario has 1,000 simulated paths with a fixed base seed of 42. The futures prices follow Kou under the risk-neutral measure, and option midprices are calculated with the same model. Each strategy receives the same price and quote history within a scenario. The three spread levels also share futures paths for a given jump frequency and size, so changing the spread leaves the price path fixed.
+Each scenario has 1,000 simulated paths with a fixed base seed of 42. The futures prices follow Kou under the risk-neutral measure, and option midprices are calculated with the same model. Each strategy receives the same simulated prices and quotes within a scenario. The three spread levels also share futures paths for a given jump frequency and size, so changing the spread leaves the price path fixed.
 
 ## Evaluation
 
@@ -60,4 +60,4 @@ python3 -m hedging.figures results/simulation --figure-dir "$(mktemp -d)"
 
 ## Interpretation
 
-The simulation shows how the strategies compare when the market follows Kou and the spread and trading rules are controlled. In the saved run, both cost-aware variants have lower grid-average RMSE and ES than the delta and unrestricted quadratic hedges. This pattern gives a concrete question for further research: how much of the benefit carries over to observed markets? The conclusions are conditional on the scenario grid, instruments, and execution assumptions. A final ranking for real markets requires independent historical evidence.
+The simulation shows how the strategies compare when the market follows Kou and the spread and trading rules are controlled. In the saved run, both cost-aware variants have lower grid-average RMSE and ES than the delta and unrestricted quadratic hedges. The conclusions are conditional on the scenario grid, instruments, and execution assumptions.
