@@ -3,7 +3,7 @@ from math import isfinite
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy.optimize import minimize
+from scipy.optimize import lsq_linear, minimize
 
 from ..hedging_episode import HedgeContext, HedgePositions
 from .quadratic_hedging import QuadraticHedging, _local_hedge_problem
@@ -12,16 +12,37 @@ from .quadratic_hedging import QuadraticHedging, _local_hedge_problem
 @dataclass(frozen=True, kw_only=True)
 class DynamicHedgingWithTransactionCosts(QuadraticHedging):
     cost_penalty: float
+    position_limit: float | None = None
+    trade_limit: float | None = None
 
     def __post_init__(self) -> None:
         super().__post_init__()
         if not (isfinite(self.cost_penalty) and self.cost_penalty >= 0):
             raise ValueError("The transaction cost penalty must be finite and nonnegative.")
+        for limit in (self.position_limit, self.trade_limit):
+            if limit is not None and not (isfinite(limit) and limit > 0):
+                raise ValueError("Position and trade limits must be finite and positive.")
 
     def __call__(self, context: HedgeContext) -> HedgePositions:
         problem = _local_hedge_problem(context, self.parameters, self.integration_power)
-        if self.cost_penalty == 0 or not np.any(problem.unit_costs):
+        with_costs = self.cost_penalty > 0 and np.any(problem.unit_costs)
+        with_limits = self.position_limit is not None or self.trade_limit is not None
+        if not with_costs and not with_limits:
             return problem.positions(problem.solve_quadratic())
+
+        position_limit = self.position_limit if self.position_limit is not None else np.inf
+        trade_limit = self.trade_limit if self.trade_limit is not None else np.inf
+        current = problem.current
+        if np.any(np.abs(current) > position_limit + 1e-12):
+            raise ValueError("Current positions exceed the position limit.")
+        max_buys = np.clip(position_limit - current, 0, trade_limit)
+        max_sells = np.clip(position_limit + current, 0, trade_limit)
+        if not with_costs:
+            residual_target = problem.target - problem.moves @ current
+            result = lsq_linear(problem.moves, residual_target, bounds=(-max_sells, max_buys))
+            if not result.success:
+                raise ArithmeticError(f"The bounded hedge optimization failed: {result.message}")
+            return problem.positions(current + result.x)
 
         column_norms = np.linalg.norm(problem.moves, axis=0)
         active = column_norms > 1e-8 * column_norms.max()
@@ -50,7 +71,9 @@ class DynamicHedgingWithTransactionCosts(QuadraticHedging):
             loss = risk + penalties @ (buys + sells)
             return float(loss), np.concatenate((gradient + penalties, penalties - gradient))
 
-        bounds = [(0.0, None)] * (2 * count)
+        scales = column_norms[active] / risk_scale
+        upper = np.concatenate((max_buys[active] * scales, max_sells[active] * scales))
+        bounds = [(0.0, bound) for bound in upper]
         options = {"ftol": 1e-12, "gtol": 1e-8, "maxls": 100}
         result = minimize(
             objective, np.zeros(2 * count), method="L-BFGS-B", jac=True, bounds=bounds, options=options,
