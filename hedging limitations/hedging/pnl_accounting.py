@@ -36,10 +36,6 @@ class PnLAccount:
         return self._episode.snapshots[self._index]
 
     @property
-    def cash(self) -> float:
-        return self._cash
-
-    @property
     def futures_position(self) -> float:
         return self._futures_position
 

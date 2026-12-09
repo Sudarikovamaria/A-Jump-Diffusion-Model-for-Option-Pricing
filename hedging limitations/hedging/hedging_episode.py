@@ -26,7 +26,6 @@ class HedgeContext:
     target_option: OptionContract
     hedge_options: Sequence[OptionContract]
     positions: HedgePositions
-    cash: float
     next_trade_time: datetime
     closing_time: datetime
     settlement_times: Sequence[datetime] = ()
@@ -63,7 +62,6 @@ def run_hedging_episode(
                 target_option=episode.target_option,
                 hedge_options=active_options,
                 positions=HedgePositions(account.futures_position, account.hedge_positions),
-                cash=account.cash,
                 next_trade_time=next_trade,
                 settlement_times=settlements[indices[snapshot.timestamp] + 1:indices[next_trade] + 1],
                 closing_time=episode.closing_time,
