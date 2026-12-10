@@ -29,6 +29,12 @@ def input_hashes(folder: Path) -> dict[str, str]:
     return hashes
 
 
+def read_market(folder: Path, source: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+    daily = pd.read_csv(folder / f"{source}_sessions.csv", parse_dates=["session_date"], index_col="session_date")
+    intraday = pd.read_csv(folder / f"{source}_5min.csv.gz", parse_dates=["session_date"])
+    return daily, intraday
+
+
 def write_manifest(path: Path, manifest: dict) -> None:
     with TemporaryDirectory(dir=path.parent) as folder:
         temporary = Path(folder) / path.name
@@ -121,24 +127,20 @@ def main() -> None:
         evaluate_controlled(args.results_dir)
         return
     hashes = input_hashes(args.processed_dir)
-    markets = {
-        source: (
-            pd.read_csv(args.processed_dir / f"{source}_sessions.csv", parse_dates=["session_date"], index_col="session_date"),
-            pd.read_csv(args.processed_dir / f"{source}_5min.csv.gz", parse_dates=["session_date"]),
-        )
-        for source in MARKET_SOURCES
-    }
+    markets = {}
     manifest_path = args.results_dir / "run_manifest.json"
     if args.evaluate_from:
         manifest = json.loads(args.evaluate_from.read_text())
         if manifest["input_sha256"] != hashes or manifest["comparison"] != comparison_settings():
             raise ValueError("The prepared data and comparison settings must match the saved specification.")
     else:
+        markets["spx500usd"] = read_market(args.processed_dir, "spx500usd")
         manifest = fit_experiment(*markets["spx500usd"], hashes, args.workers)
         write_manifest(manifest_path, manifest)
     if not args.fit_only:
         from volatility_clustering.evaluation import evaluate_experiment
 
+        markets.update({source: read_market(args.processed_dir, source) for source in MARKET_SOURCES if source not in markets})
         manifest["evaluation"] = evaluate_experiment(markets, manifest, args.results_dir)
         manifest["status"] = "test_evaluated"
         write_manifest(manifest_path, manifest)
