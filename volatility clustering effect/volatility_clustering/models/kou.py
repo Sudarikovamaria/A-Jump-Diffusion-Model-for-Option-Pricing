@@ -96,17 +96,11 @@ def _poisson_jump_counts(
     return rng.poisson(intensity * widths, size=(n_paths, widths.size))
 
 
-def _with_constant_diffusion(
-    widths: NDArray[np.float64], counts: NDArray[np.int64], parameters: KouParameters, rng: Generator,
-) -> SimulationResult:
-    diffusion = np.sqrt(parameters.diffusion_variance * widths) * rng.standard_normal(counts.shape)
-    returns = parameters.log_drift * widths + diffusion + _jump_sums(counts, parameters.jumps, rng)
-    return SimulationResult(returns, counts)
-
-
 def simulate_kou(
     grid: SimulationGrid, parameters: KouParameters, rng: Generator, *, n_paths: int = 1,
 ) -> SimulationResult:
     widths = grid.widths
     counts = _poisson_jump_counts(widths, parameters.jump_intensity, n_paths, rng)
-    return _with_constant_diffusion(widths, counts, parameters, rng)
+    diffusion = np.sqrt(parameters.diffusion_variance * widths) * rng.standard_normal(counts.shape)
+    returns = parameters.log_drift * widths + diffusion + _jump_sums(counts, parameters.jumps, rng)
+    return SimulationResult(returns, counts)
