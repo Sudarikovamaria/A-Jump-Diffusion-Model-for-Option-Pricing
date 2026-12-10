@@ -1,6 +1,6 @@
 # Volatility clustering data
 
-I cannot redistribute these datasets. You can download the original files from the providers linked below.
+I cannot redistribute these datasets. Republishing the FRED SP500 series requires prior written permission from S&P Dow Jones Indices. HistData offers its archives for download, and its download page does not specify a redistribution license. You can download the original files from the providers linked below.
 
 ## Download the source files
 
