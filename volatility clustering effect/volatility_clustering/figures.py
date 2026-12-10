@@ -1,150 +1,106 @@
-from argparse import ArgumentParser
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.axes import Axes
-from matplotlib.ticker import PercentFormatter
 
-from config import (
-    ACF_LAGS, BOOTSTRAP_BLOCK_LENGTHS, BOOTSTRAP_CONFIDENCE_LEVEL, BOOTSTRAP_PRIMARY_BLOCK, BOOTSTRAP_RESAMPLES,
-    BOOTSTRAP_SEED, FIGURES_DIR, INTERVAL_MINUTES, JUMP_NULL_SEED, JUMP_NULL_SESSIONS, JUMP_SESSION_ALPHA, JUMP_WINDOW,
-    PROCESSED_DIR, REPEAT_HORIZONS, RETURN_QUANTILES,
-)
-from volatility_clustering.diagnostics import (
-    align_session_returns, block_bootstrap_intervals, calibrate_jump_cutoff, daily_variation, detect_jumps, fit_intraday_scale,
-    repeat_jump_probabilities, scale_statistics, session_autocorrelation,
-)
+from config import ACF_LAGS
 
-BLUE = "#174f80"
-TEAL = "#277c79"
-MUTED = "#536675"
+KOU_COLOR = "#205577"
+HESTON_COLOR = "#00766a"
+MARKET_COLOR = "#202932"
 
 
-def _style_axis(axis: Axes) -> None:
+def _style(axis: Axes) -> None:
     axis.spines[["top", "right"]].set_visible(False)
-    axis.spines[["bottom", "left"]].set_color("#9fadb8")
     axis.grid(axis="y", alpha=0.25)
     axis.set_axisbelow(True)
 
 
-def _draw_intervals(axis: Axes, positions: np.ndarray, intervals: pd.DataFrame, *, scale: float = 1) -> None:
-    present = intervals[["lower", "upper"]].notna().all(axis=1).to_numpy()
-    positions = positions[present]
-    lower = intervals["lower"].to_numpy()[present] * scale
-    upper = intervals["upper"].to_numpy()[present] * scale
-    axis.vlines(positions, lower, upper, color=BLUE, alpha=0.8, linewidth=1.5)
-    axis.scatter(positions, lower, color=BLUE, marker="_", s=55)
-    axis.scatter(positions, upper, color=BLUE, marker="_", s=55)
-
-
-def plot_background_acf(acf: pd.DataFrame, caption: str, interval_caption: str, output: Path) -> None:
-    figure, axis = plt.subplots(figsize=(7.4, 4.7), layout="constrained")
-    _style_axis(axis)
-    axis.axhline(0, color=MUTED, linewidth=1)
-    lags = acf["lag_sessions"].to_numpy()
-    _draw_intervals(axis, lags, acf)
-    axis.plot(lags, acf["autocorrelation"], color=BLUE, marker="o", linewidth=1.5, zorder=3)
-    axis.set_xticks(lags)
-    axis.set_xlabel("Lag in NYSE trading sessions")
-    axis.set_ylabel("Bipower variation autocorrelation")
-    axis.set_title(f"Persistence of background volatility\n{caption}\n{interval_caption}", loc="left")
-    figure.savefig(output, dpi=180)
+def _save(figure: plt.Figure, output: Path) -> None:
+    figure.savefig(output, dpi=180, facecolor="white")
     plt.close(figure)
 
 
-def plot_repeat_jumps(repeats: pd.DataFrame, caption: str, interval_caption: str, output: Path) -> None:
-    figure, (rates, difference) = plt.subplots(
-        2, 1, figsize=(7.7, 7.1), sharex=True, height_ratios=(1.1, 1), layout="constrained",
+def plot_controlled_paths(rv: dict[str, np.ndarray], reference: float, output: Path) -> None:
+    figure, axes = plt.subplots(2, 1, figsize=(7.8, 5.4), sharex=True, sharey=True, layout="constrained")
+    figure.suptitle("Daily realized variance with identical jumps", fontsize=15, fontweight="bold")
+    for axis, (model, values), color in zip(axes, rv.items(), (KOU_COLOR, HESTON_COLOR), strict=True):
+        _style(axis)
+        axis.plot(np.arange(1, len(values) + 1), values / reference, color=color, linewidth=1.1)
+        axis.axhline(1, color="#666666", linewidth=1, linestyle="--")
+        axis.set_title(model, loc="left")
+        axis.set_ylabel("RV / expected RV")
+    axes[-1].set_xlabel("Trading session (first simulated path)")
+    _save(figure, output)
+
+
+def plot_controlled_acf(table: pd.DataFrame, output: Path) -> None:
+    figure, axis = plt.subplots(figsize=(7.5, 4.7), layout="constrained")
+    _style(axis)
+    axis.axhline(0, color="#666666", linewidth=1)
+    for (model, rows), color in zip(table.groupby("model", sort=False), (KOU_COLOR, HESTON_COLOR), strict=True):
+        lags = rows["lag"].to_numpy()
+        axis.fill_between(lags, rows["path_q025"], rows["path_q975"], color=color, alpha=0.13)
+        axis.plot(lags, rows["mean_acf"], color=color, linewidth=2, marker="o", label=model)
+    axis.set_xticks(ACF_LAGS)
+    axis.set(xlabel="Lag in trading sessions", ylabel="Autocorrelation of daily realized variance")
+    axis.set_title("Volatility clustering in the controlled simulation\nShading covers the middle 95% of individual paths", loc="left")
+    axis.legend(frameon=False)
+    _save(figure, output)
+
+
+def plot_historical_acf(table: pd.DataFrame, measure: str, output: Path) -> None:
+    data = table.loc[table["measure"].eq(measure)]
+    observed = data.loc[data["model"].eq("Observed")]
+    figure, axis = plt.subplots(figsize=(7.5, 4.7), layout="constrained")
+    _style(axis)
+    axis.axhline(0, color="#666666", linewidth=1)
+    axis.fill_between(observed["lag"], observed["ci_lower"], observed["ci_upper"], color="#9ab0bd", alpha=0.3,
+                      label="Observed 95% pointwise intervals")
+    axis.plot(observed["lag"], observed["acf"], color=MARKET_COLOR, marker="o", linewidth=2, label="Observed")
+    for model, color, line in (("Kou", KOU_COLOR, "--"), ("Heston–Kou", HESTON_COLOR, "-.")):
+        prediction = data.loc[data["model"].eq(model)]
+        axis.plot(prediction["lag"], prediction["acf"], color=color, linestyle=line, marker="s", linewidth=2, label=model)
+    label = "realized variance" if measure == "RV" else "bipower variation"
+    axis.set_xticks(ACF_LAGS)
+    axis.set(xlabel="Lag in NYSE trading sessions", ylabel=f"Autocorrelation of {label}")
+    market, period = data[["market", "period"]].iloc[0]
+    axis.set_title(f"Clustering of {label}\n{market}, {period}", loc="left")
+    axis.legend(frameon=False, loc="best")
+    _save(figure, output)
+
+
+def plot_score_summary(summary: pd.DataFrame, block_length: int, output: Path) -> None:
+    market, period = summary[["market", "period"]].iloc[0]
+    rows = []
+    for measure, group in summary.groupby("measure", sort=False):
+        for row in group.itertuples(index=False):
+            interval = f"[{row.ci_lower_vs_kou:+.3f}, {row.ci_upper_vs_kou:+.3f}]" if np.isfinite(row.ci_lower_vs_kou) else "—"
+            difference = f"{row.mae_difference_vs_kou:+.3f}" if np.isfinite(row.mae_difference_vs_kou) else "—"
+            rows.append([measure, row.model, f"{row.mae:.3f}", difference, interval])
+    figure, axis = plt.subplots(figsize=(9.0, 3.2), facecolor="white")
+    axis.set_axis_off()
+    figure.subplots_adjust(top=0.78, bottom=0.18)
+    figure.text(0.125, 0.94, f"{market}, {period}", color="black", fontfamily="DejaVu Serif", fontsize=17, weight="bold")
+    table = axis.table(
+        cellText=rows, colLabels=["Measure", "Model", "ACF MAE", "MAE vs Kou", "95% CI"],
+        colWidths=(0.12, 0.23, 0.15, 0.20, 0.30), cellLoc="right", bbox=(0, 0.05, 1, 0.92),
     )
-    _style_axis(rates)
-    _style_axis(difference)
-    positions = np.arange(len(repeats))
-    width = 0.32
-    rates.bar(positions - width / 2, repeats["repeat_probability"], width, label="After a detected jump", color=BLUE)
-    rates.bar(positions + width / 2, repeats["matched_background_probability"], width, label="After no jump, matched by time of day", color=TEAL)
-    rates.set_ylabel("Probability of at least one jump")
-    rates.yaxis.set_major_formatter(PercentFormatter(1))
-    rates.set_title(f"Intraday jump recurrence\n{caption}", loc="left")
-    rates.legend(frameon=False, loc="upper left")
-    rates.set_ylim(0, rates.get_ylim()[1] * 1.25)
-    excess = repeats["repeat_probability"] - repeats["matched_background_probability"]
-    difference.axhline(0, color=MUTED, linewidth=1)
-    _draw_intervals(difference, positions, repeats, scale=100)
-    difference.scatter(positions, 100 * excess, color=BLUE, s=35, zorder=3)
-    difference.set_ylabel("Difference in percentage points")
-    difference.set_title(f"Excess probability above the matched background\n{interval_caption}", loc="left", fontsize=10)
-    labels = [f"{minutes} min\n{count:,} initial jumps" for minutes, count in zip(repeats["horizon_minutes"], repeats["jump_anchors"])]
-    difference.set_xticks(positions, labels)
-    difference.set_xlabel("Time window after the initial interval")
-    figure.savefig(output, dpi=180)
-    plt.close(figure)
-
-
-def plot_close_agreement(daily: pd.DataFrame, caption: str, output: Path) -> None:
-    paired = daily.loc[daily["close_comparison_valid"]]
-    fred = paired["fred_close_log_return"]
-    histdata = paired["histdata_close_log_return"]
-    bound = max(float(fred.abs().max()), float(histdata.abs().max())) * 1.05
-    figure, axis = plt.subplots(figsize=(6.3, 5.7), layout="constrained")
-    _style_axis(axis)
-    axis.plot([-bound, bound], [-bound, bound], color=MUTED, linewidth=1, linestyle="--", label="Equal returns")
-    axis.scatter(fred, histdata, color=BLUE, alpha=0.52, s=12, edgecolors="none")
-    axis.set(xlabel="FRED S&P 500 log return", ylabel="HistData SPX/USD log return", xlim=(-bound, bound), ylim=(-bound, bound), aspect="equal")
-    axis.xaxis.set_major_formatter(PercentFormatter(1))
-    axis.yaxis.set_major_formatter(PercentFormatter(1))
-    axis.set_title(f"Daily closing return agreement\n{caption} | {len(paired):,} pairs", loc="left")
-    axis.legend(frameon=False, loc="upper left")
-    figure.savefig(output, dpi=180)
-    plt.close(figure)
-
-
-def main() -> None:
-    parser = ArgumentParser(description="Plot observed volatility clustering on the training sample.")
-    parser.add_argument("--processed-dir", type=Path, default=PROCESSED_DIR)
-    parser.add_argument("--figures-dir", type=Path, default=FIGURES_DIR)
-    args = parser.parse_args()
-    daily = pd.read_csv(args.processed_dir / "daily_sessions.csv", parse_dates=["session_date"], index_col="session_date")
-    intraday = pd.read_csv(args.processed_dir / "histdata_5min.csv.gz", parse_dates=["session_date"])
-    train = daily.loc[daily["proposed_split"].eq("train")]
-    returns = align_session_returns(intraday, train.index).where(train["primary_sample_candidate"], axis=0)
-    profile = fit_intraday_scale(returns)
-    standardized = returns.div(profile)
-    cutoff = calibrate_jump_cutoff(JUMP_WINDOW, JUMP_SESSION_ALPHA, JUMP_NULL_SESSIONS, JUMP_NULL_SEED)
-    jumps = detect_jumps(standardized, JUMP_WINDOW, cutoff)
-    variation = daily_variation(returns)
-    acf = session_autocorrelation(variation["bipower_variation"], ACF_LAGS)
-    repeats = repeat_jump_probabilities(jumps, REPEAT_HORIZONS)
-    intervals = block_bootstrap_intervals(
-        variation["bipower_variation"], jumps, ACF_LAGS, REPEAT_HORIZONS, block_lengths=BOOTSTRAP_BLOCK_LENGTHS,
-        resamples=BOOTSTRAP_RESAMPLES, confidence_level=BOOTSTRAP_CONFIDENCE_LEVEL, seed=BOOTSTRAP_SEED,
-    )
-    primary = intervals.loc[intervals["block_length"].eq(BOOTSTRAP_PRIMARY_BLOCK)]
-    acf_intervals = primary.loc[primary["metric"].eq("bipower_acf"), ["horizon", "lower", "upper"]]
-    jump_intervals = primary.loc[primary["metric"].eq("repeat_jump_excess"), ["horizon", "lower", "upper"]]
-    acf = acf.merge(acf_intervals.rename(columns={"horizon": "lag_sessions"}), on="lag_sessions", how="left")
-    repeats = repeats.merge(jump_intervals.rename(columns={"horizon": "horizon_minutes"}), on="horizon_minutes", how="left")
-    statistics = scale_statistics(returns, variation, jumps, RETURN_QUANTILES)
-    start, end = train.index.min().year, train.index.max().year
-    caption = f"Training sample, {start}–{end}"
-    args.figures_dir.mkdir(parents=True, exist_ok=True)
-    interval_caption = f"{BOOTSTRAP_CONFIDENCE_LEVEL:.0%} simultaneous intervals, {BOOTSTRAP_PRIMARY_BLOCK}-session blocks"
-    plot_background_acf(acf, caption, interval_caption, args.figures_dir / "observed_background_acf.png")
-    jump_caption = f"{caption} | Detection starts after {JUMP_WINDOW * INTERVAL_MINUTES} min"
-    plot_repeat_jumps(repeats, jump_caption, interval_caption, args.figures_dir / "observed_repeat_jumps.png")
-    plot_close_agreement(train, caption, args.figures_dir / "histdata_fred_close_agreement.png")
-    print(f"Lee–Mykland-based cutoff: {cutoff:.3f}. Tested intervals: {statistics['tested_intervals']:,}. Detected jumps: {statistics['detected_jumps']:,}.")
-    print(f"Detected jump frequency: {statistics['jump_frequency']:.3%}. Mean daily realized variance: {statistics['mean_realized_variance']:.6g}.")
-    print(f"Five-minute return quantiles: {statistics['return_quantiles'].to_dict()}")
-    print(acf[["lag_sessions", "autocorrelation", "pairs"]].to_string(index=False))
-    print(repeats[["horizon_minutes", "repeat_probability", "matched_background_probability", "jump_anchors", "repeat_count"]].to_string(index=False))
-    print(f"{BOOTSTRAP_CONFIDENCE_LEVEL:.0%} simultaneous bootstrap intervals across all lags and horizons")
-    print(intervals.to_string(index=False, float_format=lambda value: f"{value:+.4f}"))
-    positive = intervals.assign(positive=intervals["lower"].gt(0)).groupby(["metric", "horizon"], sort=False)["positive"].all()
-    print("Positive across all block lengths")
-    print(positive.to_string())
-
-
-if __name__ == "__main__":
-    main()
+    table.auto_set_font_size(False)
+    table.set_fontsize(10)
+    for (row, column), cell in table.get_celld().items():
+        cell.set_linewidth(0.65)
+        cell.set_edgecolor("black")
+        cell.set_facecolor("white")
+        label = cell.get_text()
+        label.set_color("black")
+        label.set_fontfamily("DejaVu Serif")
+        if row == 0:
+            label.set_weight("bold")
+        if column in (0, 1) or row == 0:
+            label.set_ha("left")
+    figure.text(0.125, 0.065, f"RV is the primary measure. Intervals use {block_length}-session blocks.",
+                fontsize=10, color="black", fontfamily="DejaVu Serif")
+    _save(figure, output)

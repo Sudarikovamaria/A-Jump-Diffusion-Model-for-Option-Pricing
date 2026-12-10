@@ -110,17 +110,3 @@ def simulate_kou(
     widths = grid.widths
     counts = _poisson_jump_counts(widths, parameters.jump_intensity, n_paths, rng)
     return _with_constant_diffusion(widths, counts, parameters, rng)
-
-
-def to_observed_returns(
-    simulation: SimulationResult, observations: pd.DataFrame, intraday_scale: pd.Series, *, path: int = 0,
-) -> pd.DataFrame:
-    returns = simulation.log_returns[path]
-    if returns.size != len(observations):
-        raise ValueError("The simulated path and the observation grid must have the same number of intervals.")
-    observed = observations["log_return"].notna()
-    scale = observations["slot"].map(intraday_scale)
-    result = observations[["session_date", "slot", "interval_end_utc"]].copy()
-    result["log_return"] = (scale * returns).where(observed)
-    result["true_jump"] = pd.Series(simulation.jump_counts[path] > 0, index=result.index, dtype="boolean").where(observed)
-    return result

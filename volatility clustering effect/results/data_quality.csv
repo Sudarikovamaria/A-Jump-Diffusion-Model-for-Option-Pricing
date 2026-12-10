@@ -1,0 +1,5 @@
+source,split,start,end,scheduled_sessions,complete_regular_sessions,expected_source_bars,observed_source_bars,expected_5min_returns,observed_5min_returns,short_sessions,insufficient_minute_coverage,missing_5min_returns
+spx500usd,train,2023-02-14,2024-12-31,473,468,183570,183570,36714,36714,5,0,0
+spx500usd,validation,2025-01-02,2025-12-31,250,247,96960,96960,19392,19392,3,0,0
+spx500usd,test,2026-01-02,2026-10-02,189,188,73710,73709,14742,14740,0,0,1
+spx,test,2026-05-19,2026-12-09,142,140,11040,11039,11040,11038,1,0,1
