@@ -1,0 +1,14 @@
+from pathlib import Path
+
+PROJECT_DIR = Path(__file__).resolve().parent
+PROCESSED_DIR = PROJECT_DIR / "data" / "processed"
+FIGURES_DIR = PROJECT_DIR / "results" / "figures"
+INTERVAL_MINUTES = 5
+SESSION_SLOTS = 78
+ACF_LAGS = (1, 2, 5, 10, 20)
+REPEAT_HORIZONS = (5, 15, 30)
+RETURN_QUANTILES = (0.01, 0.05, 0.50, 0.95, 0.99)
+JUMP_WINDOW = 24
+JUMP_SESSION_ALPHA = 0.05
+JUMP_NULL_SESSIONS = 20_000
+JUMP_NULL_SEED = 2026
