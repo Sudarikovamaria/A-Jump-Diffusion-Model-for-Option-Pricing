@@ -8,7 +8,7 @@ from scipy.optimize import differential_evolution
 
 from config import (
     ACF_LAGS, BOOTSTRAP_PRIMARY_BLOCK, FIT_GENERATIONS, FIT_PATHS, FIT_POPULATION_PER_PARAMETER, FIT_RECHECK_CANDIDATES,
-    FIT_RECHECK_PATHS, FIT_RELATIVE_TOLERANCE, INTERVAL_MINUTES, RETURN_QUANTILES, SESSION_SLOTS, STEP_CHECK_PATHS,
+    FIT_RECHECK_PATHS, FIT_RELATIVE_TOLERANCE, FIT_SCREENING_SUBSTEPS, FIT_SEARCH_RESTARTS, INTERVAL_MINUTES, RETURN_QUANTILES, SESSION_SLOTS, STEP_CHECK_PATHS,
     TRAIN_WEIGHT_RESAMPLES,
 )
 from volatility_clustering.diagnostics import (
@@ -80,10 +80,16 @@ def path_acf(daily_values: np.ndarray) -> np.ndarray:
     ])
 
 
+def variation_acfs(variation: np.ndarray) -> pd.DataFrame:
+    rv = path_acf(variation[:, :, 0])
+    bpv = path_acf(variation[:, :, 1])
+    return pd.DataFrame(np.column_stack((rv, bpv)), columns=(*RV_ACF_NAMES, *BPV_ACF_NAMES))
+
+
 def measure_paths(returns: np.ndarray, profile: np.ndarray) -> pd.DataFrame:
     variation = daily_path_variation(returns)
-    scale = _scale_moments(returns, profile, variation)
-    return pd.DataFrame(np.column_stack((scale, path_acf(variation[:, :, 0]), path_acf(variation[:, :, 1]))), columns=MOMENT_NAMES)
+    scale = pd.DataFrame(_scale_moments(returns, profile, variation), columns=SCALE_NAMES)
+    return pd.concat((scale, variation_acfs(variation)), axis=1)
 
 
 def observed_bootstrap(
@@ -177,17 +183,21 @@ class SimulatedMomentObjective:
             self.model, candidate, self.sample.grid, self.paths, self.seed + 1, substeps=self.substeps,
         )
         returns = project_paths(diffusion + jumps, self.sample, self.profile)
-        prediction = measure_paths(returns, self.profile).to_numpy().mean(axis=0)
-        used = self.weights > 0
-        if not np.isfinite(prediction[used]).all():
+        variation = daily_path_variation(returns)
+        moments = _scale_moments(returns, self.profile, variation)
+        if self.model == "Heston–Kou":
+            moments = np.column_stack((moments, path_acf(variation[:, :, 0])))
+        prediction = moments.mean(axis=0)
+        if not np.isfinite(prediction).all():
             return 1e12
-        return float(np.sum(self.weights[used] * (prediction[used] - self.target[used])**2))
+        return float(np.sum(self.weights * (prediction - self.target)**2))
 
 
 def fit_model(
     model: str, sample: Sample, profile: np.ndarray, observed: pd.Series, scales: pd.Series,
     seed: int, workers: Any, *, common_jumps: dict[str, float] | None = None, substeps: int = 4,
-) -> dict[str, Any]:
+    previous_search: tuple | None = None,
+) -> tuple[dict[str, Any], tuple]:
     fixed = {} if common_jumps is None else {name: common_jumps[name] for name, _, _ in JUMP_BOUNDS}
     weights = pd.Series(0.0, index=MOMENT_NAMES)
     families = (SCALE_NAMES,) if model == "Kou" else (SCALE_NAMES, RV_ACF_NAMES)
@@ -195,42 +205,76 @@ def fit_model(
         names = list(family)
         weights.loc[names] = 1 / (len(families) * len(names) * scales[names]**2)
 
-    def objective_for(paths: int, simulation_seed: int) -> SimulatedMomentObjective:
+    used = weights.gt(0)
+    target = observed[used].to_numpy()
+    objective_weights = weights[used].to_numpy()
+
+    def objective_for(paths: int, simulation_seed: int, steps: int) -> SimulatedMomentObjective:
         jumps = None if common_jumps is None else simulate_jump_component(sample.grid, kou_parameters(common_jumps), paths, simulation_seed)
-        return SimulatedMomentObjective(model, sample, profile, observed.to_numpy(), weights.to_numpy(), paths, simulation_seed, substeps, fixed, jumps)
-
-    objective = objective_for(FIT_PATHS, seed)
-    history = []
-
-    def track_generation(intermediate_result: Any) -> None:
-        history.append(float(intermediate_result.fun))
-        if len(history) % 4 == 0:
-            print(f"{model} generation {len(history)}: best screening loss {history[-1]:.5f}", flush=True)
+        return SimulatedMomentObjective(model, sample, profile, target, objective_weights, paths, simulation_seed, steps, fixed, jumps)
 
     bounds = BOUNDS[model]
     initial = INITIAL[model] if model == "Kou" else (common_jumps["log_drift"], common_jumps["diffusion_variance"], *INITIAL[model][2:])
-    fit = differential_evolution(
-        objective, [(lower, upper) for _, lower, upper in bounds], x0=initial, maxiter=FIT_GENERATIONS,
-        popsize=FIT_POPULATION_PER_PARAMETER, tol=FIT_RELATIVE_TOLERANCE, polish=False, updating="deferred",
-        workers=workers, rng=np.random.default_rng(seed + 2), callback=track_generation,
-    )
-    elite = fit.population[np.argsort(fit.population_energies)[:FIT_RECHECK_CANDIDATES]]
-    candidates = np.unique(np.vstack((fit.x, elite, initial)), axis=0)
-    recheck = objective_for(FIT_RECHECK_PATHS, seed + 3)
-    losses = np.asarray(list(map(recheck, candidates) if workers == 1 else workers(recheck, candidates)))
+    screening = objective_for(FIT_PATHS, seed, FIT_SCREENING_SUBSTEPS)
+    if previous_search is None:
+        previous_search = _screen_candidates(screening, bounds, initial, workers, seed)
+    candidate_vectors, search_results = previous_search
+    recheck_seed = seed + 10
+    recheck = objective_for(FIT_RECHECK_PATHS, recheck_seed, substeps)
+    losses = np.asarray(list(map(recheck, candidate_vectors) if workers == 1 else workers(recheck, candidate_vectors)))
     best = int(losses.argmin())
     if not np.isfinite(losses[best]) or losses[best] >= 1e12:
         raise ValueError(f"No supported calibration moments found for {model}.")
-    return {
-        "parameters": objective.candidate(candidates[best]), "fixed_jump_parameters": fixed,
-        "bounds": {name: [lower, upper] for name, lower, upper in bounds},
-        "training_loss": float(losses[best]), "screening_loss": float(fit.fun), "evaluations": int(fit.nfev),
-        "rechecked_candidates": len(candidates), "converged": bool(fit.success), "optimizer_message": str(fit.message),
-        "generations": int(fit.nit), "loss_by_generation": history, "substeps": substeps,
-        "simulation_seed": seed, "search_seed": seed + 2, "recheck_seed": seed + 3, "weights": weights.to_dict(),
+
+    def rechecked_loss(vector: np.ndarray) -> float:
+        position = np.flatnonzero(np.all(candidate_vectors == vector, axis=1))[0]
+        return float(losses[position])
+
+    searches = [{
+        "seed": search_seed, "converged": bool(fit.success), "optimizer_message": str(fit.message),
+        "generations": int(fit.nit), "evaluations": int(fit.nfev), "screening_loss": float(fit.fun),
+        "loss_by_generation": history, "midpoint_generation": min(int(fit.nit), FIT_GENERATIONS // 2),
+        "midpoint_rechecked_loss": rechecked_loss(midpoint), "final_rechecked_loss": rechecked_loss(fit.x),
         "final_population_loss_spread": float(np.std(fit.population_energies)),
         "scipy_stop_threshold": float(FIT_RELATIVE_TOLERANCE * abs(fit.population_energies.mean())),
-    }
+    } for fit, history, midpoint, search_seed in search_results]
+    return {
+        "parameters": screening.candidate(candidate_vectors[best]), "fixed_jump_parameters": fixed,
+        "bounds": {name: [lower, upper] for name, lower, upper in bounds},
+        "training_loss": float(losses[best]), "screening_loss": min(row["screening_loss"] for row in searches),
+        "evaluations": sum(row["evaluations"] for row in searches), "rechecked_candidates": len(candidate_vectors),
+        "converged": all(row["converged"] for row in searches), "searches": searches, "substeps": substeps,
+        "simulation_seed": seed, "recheck_seed": recheck_seed, "weights": weights.to_dict(),
+    }, previous_search
+
+
+def _screen_candidates(objective: SimulatedMomentObjective, bounds, initial, workers: Any, seed: int) -> tuple:
+    search_results, candidates = [], [initial]
+    for restart in range(FIT_SEARCH_RESTARTS):
+        search_seed = seed + 2 + restart
+        fit, history, midpoint = _search_candidates(objective, bounds, initial, workers, search_seed, restart + 1)
+        elite = fit.population[np.argsort(fit.population_energies)[:FIT_RECHECK_CANDIDATES]]
+        candidates.extend((fit.x, midpoint, *elite))
+        search_results.append((fit, history, midpoint, search_seed))
+    return np.unique(candidates, axis=0), search_results
+
+
+def _search_candidates(objective: SimulatedMomentObjective, bounds, initial, workers: Any, seed: int, restart: int):
+    history, midpoint = [], []
+
+    def track_generation(intermediate_result: Any) -> None:
+        history.append(float(intermediate_result.fun))
+        if len(history) == FIT_GENERATIONS // 2:
+            midpoint.append(intermediate_result.x.copy())
+        if len(history) % 10 == 0:
+            print(f"{objective.model} search {restart}, generation {len(history)}: loss {history[-1]:.5f}", flush=True)
+
+    fit = differential_evolution(
+        objective, [(lower, upper) for _, lower, upper in bounds], x0=initial, maxiter=FIT_GENERATIONS,
+        popsize=FIT_POPULATION_PER_PARAMETER, tol=FIT_RELATIVE_TOLERANCE, polish=False, updating="deferred",
+        workers=workers, rng=np.random.default_rng(seed), callback=track_generation,
+    )
+    return fit, history, midpoint[0] if midpoint else fit.x
 
 
 def check_heston_step(fit: dict, sample: Sample, profile: np.ndarray, scales: pd.Series, seed: int, coarse: int) -> dict:

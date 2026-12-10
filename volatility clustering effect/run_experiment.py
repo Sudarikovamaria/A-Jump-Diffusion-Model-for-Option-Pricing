@@ -13,7 +13,7 @@ import pandas as pd
 from config import (
     ACF_LAGS, BOOTSTRAP_BLOCK_LENGTHS, BOOTSTRAP_PRIMARY_BLOCK, CONFIDENCE_LEVEL, EVALUATION_PATHS, EVALUATION_RESAMPLES,
     EXPERIMENT_SEED, FIT_GENERATIONS, FIT_PATHS, FIT_POPULATION_PER_PARAMETER, FIT_RECHECK_CANDIDATES, FIT_RECHECK_PATHS,
-    FIT_RELATIVE_TOLERANCE, INTERVAL_MINUTES, MARKET_SOURCES, PROCESSED_DIR, RESULTS_DIR, RETURN_QUANTILES, TRAIN_WEIGHT_RESAMPLES,
+    FIT_RELATIVE_TOLERANCE, FIT_SCREENING_SUBSTEPS, FIT_SEARCH_RESTARTS, INTERVAL_MINUTES, MARKET_SOURCES, PROCESSED_DIR, RESULTS_DIR, RETURN_QUANTILES, TRAIN_WEIGHT_RESAMPLES,
 )
 from volatility_clustering.calibration import check_heston_step, fit_model, make_sample, measure_paths, training_scales
 from volatility_clustering.diagnostics import fit_intraday_scale
@@ -59,16 +59,16 @@ def fit_experiment(daily: pd.DataFrame, intraday: pd.DataFrame, hashes: dict[str
     with processes as pool:
         map_candidates = pool.map if pool else 1
         print(f"Fitting Kou on {train.session_count} complete training sessions.", flush=True)
-        kou = fit_model("Kou", train, profile, observed, scales, seed, map_candidates)
-        print(f"Kou training loss {kou['training_loss']:.5f}. {kou['optimizer_message']}", flush=True)
+        kou, _ = fit_model("Kou", train, profile, observed, scales, seed, map_candidates)
+        print(f"Kou training loss {kou['training_loss']:.5f}. Both searches converged: {kou['converged']}.", flush=True)
         print("Fitting Heston–Kou on the same training sessions with Kou's fitted jump law.", flush=True)
-        heston = fit_model("Heston–Kou", train, profile, observed, scales, seed, map_candidates, common_jumps=kou["parameters"])
-        print(f"Heston–Kou training loss {heston['training_loss']:.5f}. {heston['optimizer_message']}", flush=True)
+        heston, screening = fit_model("Heston–Kou", train, profile, observed, scales, seed, map_candidates, common_jumps=kou["parameters"])
+        print(f"Heston–Kou training loss {heston['training_loss']:.5f}. Both searches converged: {heston['converged']}.", flush=True)
         checks = [check_heston_step(heston, validation, profile, scales, step_seed, coarse=4)]
         if checks[0]["outside_tolerance"]:
-            print("Validation requires eight Heston substeps. Refitting on train before testing.", flush=True)
-            heston = fit_model(
-                "Heston–Kou", train, profile, observed, scales, seed, map_candidates, common_jumps=kou["parameters"], substeps=8,
+            print("Validation requires eight Heston substeps. Rechecking training candidates before testing.", flush=True)
+            heston, _ = fit_model(
+                "Heston–Kou", train, profile, observed, scales, seed, map_candidates, common_jumps=kou["parameters"], substeps=8, previous_search=screening,
             )
             checks.append(check_heston_step(heston, validation, profile, scales, step_seed, coarse=8))
     print(f"Validation finished. Heston–Kou uses {heston['substeps']} substeps.", flush=True)
@@ -90,7 +90,8 @@ def fit_experiment(daily: pd.DataFrame, intraday: pd.DataFrame, hashes: dict[str
         "intraday_profile": profile.tolist(), "train_moments": observed.to_dict(), "train_moment_scales": scales.to_dict(),
         "fit_settings": {
             "workers": workers, "maximum_generations": FIT_GENERATIONS, "population_per_parameter": FIT_POPULATION_PER_PARAMETER,
-            "relative_tolerance": FIT_RELATIVE_TOLERANCE, "paths": FIT_PATHS, "recheck_paths": FIT_RECHECK_PATHS,
+            "relative_tolerance": FIT_RELATIVE_TOLERANCE, "searches": FIT_SEARCH_RESTARTS, "screening_substeps": FIT_SCREENING_SUBSTEPS,
+            "paths": FIT_PATHS, "recheck_paths": FIT_RECHECK_PATHS,
             "recheck_elite_candidates": FIT_RECHECK_CANDIDATES, "weight_bootstrap": {
                 "resamples": TRAIN_WEIGHT_RESAMPLES, "block_length": BOOTSTRAP_PRIMARY_BLOCK, "seed": scale_seed,
             },
