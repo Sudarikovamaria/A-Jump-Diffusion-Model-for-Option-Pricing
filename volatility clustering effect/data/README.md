@@ -1,36 +1,47 @@
 # Market data for the volatility clustering experiment
 
-The source archives and prepared tables are stored locally. Use the pinned source downloads to reproduce the data preparation.
+The experiment uses intraday S&P 500 price series to estimate daily price variation. Each five-minute return records movement within the trading session. Summing the squared returns measures variation across the whole session, including movements that reverse before the close.
 
-| Local source file | Contents | Source |
+## Data sources
+
+| Save as | Coverage | Download |
 |---|---|---|
-| `raw/spx500usd_1min.parquet` | Syncster SPX500USD one-minute OHLC bars in UTC, 14 February 2023 to 2 October 2026 | [Pinned Parquet file](https://huggingface.co/datasets/Garyliuwen/historical-market-data/blob/6c420de/data/indices/1m/SPX500USD.parquet) |
-| `raw/spx_yahoo_5min.zip` | Yahoo Finance S&P 500 index (`^GSPC`) five-minute OHLC bars, 19 May to 9 December 2026. Preparation reads the `spx-5m/` CSV files. | [Pinned GitHub archive](https://codeload.github.com/Alexduanran/spx-0dte-archive/zip/8d042fb134211133cafc95f94e3129c3ca05fdf0) · [Source format](https://github.com/Alexduanran/spx-0dte-archive/blob/8d042fb134211133cafc95f94e3129c3ca05fdf0/README.md) |
+| `data/raw/spx500usd_1min.parquet` | Syncster SPX500USD, one-minute bars from 14 February 2023 to 2 October 2026 | [Pinned Parquet download](https://huggingface.co/datasets/Garyliuwen/historical-market-data/resolve/6c420de/data/indices/1m/SPX500USD.parquet?download=true) · [File description](https://huggingface.co/datasets/Garyliuwen/historical-market-data/blob/main/data/indices/1m/SPX500USD.parquet) |
+| `data/raw/spx_yahoo_5min.zip` | Yahoo Finance S&P 500 cash index (`^GSPC`), five-minute bars from 19 May to 9 December 2026 | [Pinned GitHub archive](https://codeload.github.com/Alexduanran/spx-0dte-archive/zip/8d042fb134211133cafc95f94e3129c3ca05fdf0) · [Archive format](https://github.com/Alexduanran/spx-0dte-archive#readme) |
 
-Use the same Syncster series for training, validation and the primary test. The exact cash index from Yahoo Finance provides a check on sensitivity to the data source. The data sources are kept as separate series. Their 2026 test windows overlap.
+- **Syncster SPX500USD** stores the symbol, bar start timestamp in UTC, open, high, low, close and a volume field. This is the main series because it covers separate periods for calibration, validation and testing. Using the same feed for all three stages keeps the price definition and data collection method consistent.
+- **Yahoo Finance `^GSPC`** contains one CSV per date in the archive's `spx-5m/` directory, with bar start time in New York and open, high, low and close. It checks whether the result also holds for the cash index as quoted by a second feed. The test windows overlap, and evaluation uses the parameters fitted to Syncster.
+
+Create `data/raw/` if needed and save each download with the name shown above. The preparation script reads the Yahoo ZIP directly. Both raw files and the generated data stay local to the checkout.
 
 ## Prepare the data
 
-Run from the `volatility clustering effect` directory.
+Run these commands from the `volatility clustering effect` directory. The pinned dependencies were tested with Python 3.13.
 
 ```sh
 python3 -m pip install -r requirements.txt
 python3 -m volatility_clustering.data --quality-report results/data_quality.csv
 ```
 
-Preparation validates positive finite OHLC prices and the order of highs and lows. It removes exact duplicates and treats conflicting timestamps as missing. It converts Yahoo Finance local session times to UTC, keeps the minute data in UTC and aligns both sources to the NYSE trading calendar, including daylight saving time and early closes. It uses the opening price and the closes of the required intervals to construct log returns. The separate closing print stamped 16:00 is outside the regular five-minute grid. The last regular bar runs from 15:55 to 16:00 Eastern.
+Preparation converts timestamps to UTC and aligns both series to the NYSE trading calendar. It checks positive finite OHLC prices, validates the high and low relative to the open and close, removes duplicate bars and treats conflicting timestamps as missing. Each return is the log price change between consecutive five-minute boundaries inside the session, starting at the session open. The last regular bar runs from 15:55 to 16:00 New York time.
 
-A regular session must have all 78 five-minute returns. The minute source must also have at least 380 of the 390 one-minute observations. No forward filling or overnight returns are used. Short and incomplete sessions remain in the output with their exclusion reasons, so ACF lags refer to calendar trading sessions. Daily realized variance is the sum of squared intraday log returns. Bipower variation uses adjacent absolute intraday returns.
+A regular session runs from 09:30 to 16:00 New York time and contains 78 five-minute returns. The analysis requires all 78. For Syncster, at least 380 of the 390 one-minute bars must also be present. The script leaves gaps in the calendar and keeps a reason for each excluded session. Lag 1 therefore refers to consecutive trading sessions on the NYSE calendar.
 
-The `processed/` directory contains `spx500usd_5min.csv.gz`, `spx500usd_sessions.csv`, `spx_5min.csv.gz` and `spx_sessions.csv`. The two five-minute files contain interval ending times, prices, log returns and observed source-bar counts. The session tables record coverage, eligibility, the split, realized variance and bipower variation. Join tables for the same source by `session_date`.
+| Output | Contents |
+|---|---|
+| `data/processed/spx500usd_5min.csv.gz` and `data/processed/spx_5min.csv.gz` | One row per expected five-minute interval. Each row has its session date, end time in UTC, interval number, start and end prices, source bar count and log return. |
+| `data/processed/spx500usd_sessions.csv` and `data/processed/spx_sessions.csv` | One row per scheduled session. Each row records session hours, coverage, eligibility, the experiment split, realized variance (RV) and bipower variation (BPV). |
+| `results/data_quality.csv` | Scheduled and usable session counts, available bars and reasons for exclusions by source and split. |
 
-## Verified sample
+Join a source's session and five-minute tables by `session_date`. RV sums squared five-minute returns and is the primary measure for the historical comparison. BPV uses products of adjacent absolute returns and is less sensitive to isolated jumps. It contributes to calibration and the numerical validation of Heston–Kou, and serves as a secondary historical measure. [Barndorff-Nielsen and Shephard, 2004](https://academic.oup.com/jfec/article-abstract/2/1/1/960705)
 
-| Source | Period | Role | Complete regular sessions |
+## Data coverage and experiment split
+
+| Source | Period | Role | Usable regular sessions |
 |---|---|---|---:|
-| Syncster SPX500USD | 14 February 2023 to 31 December 2024 | Training | 468 |
-| Syncster SPX500USD | 2 January to 31 December 2025 | Validation | 247 |
-| Syncster SPX500USD | 2 January to 2 October 2026 | Primary test | 188 |
-| Yahoo Finance SPX | 19 May to 9 December 2026 | Cross-source check | 140 |
+| Syncster SPX500USD | 14 February 2023 to 31 December 2024 | Fit the parameters and the intraday volatility profile | 468 |
+| Syncster SPX500USD | 2 January to 31 December 2025 | Validate the simulation time step | 247 |
+| Syncster SPX500USD | 2 January to 2 October 2026 | Evaluate the frozen models | 188 |
+| Yahoo Finance SPX | 19 May to 9 December 2026 | Run the cross-source check with the same fitted parameters | 140 |
 
-[Data quality summary](../results/data_quality.csv)
+[Data quality summary](../results/data_quality.csv) · [Run the experiment](../README.md)
