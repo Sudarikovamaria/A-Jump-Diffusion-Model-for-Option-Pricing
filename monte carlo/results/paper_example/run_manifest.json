@@ -1,0 +1,35 @@
+{
+  "source": "https://www.columbia.edu/~sk75/MagSci02.pdf",
+  "example": "Kou (2002), footnote 9, journal page 1095",
+  "measure": "risk-neutral; stock with no dividends; time in years",
+  "parameters": {
+    "spot": 100.0,
+    "strike": 98.0,
+    "maturity": 0.5,
+    "rate": 0.05,
+    "sigma": 0.16,
+    "intensity": 1.0,
+    "up_probability": 0.4,
+    "eta_up": 10.0,
+    "eta_down": 5.0
+  },
+  "published_call_price": 9.14732,
+  "seed": 42,
+  "batch_size": 100000,
+  "checkpoints": [
+    1000,
+    10000,
+    100000,
+    1000000
+  ],
+  "confidence_level": 0.95,
+  "confidence_intervals": "pointwise asymptotic normal",
+  "sampling": "exact terminal law; independent Poisson upward/downward counts and gamma sums",
+  "reference_method": "numerical Fourier inversion, independent of MC",
+  "python": "3.13.0",
+  "versions": {
+    "numpy": "2.1.3",
+    "scipy": "1.16.3",
+    "matplotlib": "3.9.2"
+  }
+}
