@@ -5,7 +5,7 @@ Management Science 48(8), 1086–1101.
 [Paper](https://www.columbia.edu/~sk75/MagSci02.pdf).
 
 
-- Replicated the main formulas from the paper and show that leptokurtic feature and volatility smile holds.
+- Replicated the main formulas from the paper and showed that leptokurtic feature and volatility smile hold.
 - [Monte Carlo](monte%20carlo/README.md): independent Monte Carlo verification of
   the European stock call example in footnote 9 (published price 9.14732), with
   confidence intervals, convergence plots, and a numerical Fourier reference.
